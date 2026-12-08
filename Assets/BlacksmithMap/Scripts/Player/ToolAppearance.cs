@@ -9,9 +9,10 @@ namespace BlacksmithMap.Player
         const float StartSize = 0.6f;
 
         readonly Transform root;
-        readonly Renderer[] renderers;
+        Renderer[] renderers;
         readonly Vector3 fullScale;
         float grown = 1f;
+        bool visible = true;
 
         public ToolAppearance(Transform tool)
         {
@@ -21,6 +22,13 @@ namespace BlacksmithMap.Player
         }
 
         public void Hide() => SetVisible(false);
+
+        // Call after the model was replaced: picks up the new renderers and keeps the shown state.
+        public void Refresh()
+        {
+            renderers = root.GetComponentsInChildren<Renderer>(true);
+            SetVisible(visible);
+        }
 
         public void Appear()
         {
@@ -39,10 +47,11 @@ namespace BlacksmithMap.Player
 
         void Apply() => root.localScale = fullScale * Mathf.Lerp(StartSize, 1f, grown);
 
-        void SetVisible(bool visible)
+        void SetVisible(bool show)
         {
+            visible = show;
             foreach (var renderer in renderers)
-                renderer.enabled = visible;
+                if (renderer) renderer.enabled = show;
         }
     }
 }

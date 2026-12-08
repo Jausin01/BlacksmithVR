@@ -8,8 +8,8 @@ namespace BlacksmithMap.Forge
     public class MetalHeat : MonoBehaviour
     {
         const float RoomCelsius = 20f;
-        const float HeatTime = 6f, CoolTime = 35f;   // seconds to cover about two thirds of the way
-        const float QuenchTime = 1f;                 // the same, in water
+        [SerializeField] float heatTime = 6f, coolTime = 35f;   // seconds to cover about two thirds of the way
+        [SerializeField] float quenchTime = 1f;                 // the same, in water
 
         // Glow of hot steel. Alpha is how much it covers the normal colour.
         static readonly float[] Temperatures = { 500f, 650f, 800f, 950f, 1100f, 1300f };
@@ -21,6 +21,7 @@ namespace BlacksmithMap.Forge
         };
         static readonly int Glow = Shader.PropertyToID("_Glow");
 
+        [Tooltip("Leave empty to use the forge of the scene.")]
         public ForgeFire fire;
         public Material hotMaterial;
 
@@ -40,9 +41,10 @@ namespace BlacksmithMap.Forge
 
         void Update()
         {
-            bool inFire = fire && renderers.Length > 0 && fire.Covers(renderers[0].bounds.center);
-            float target = inFire ? fire.Temperature : RoomCelsius;
-            float time = target > Celsius ? HeatTime : CoolTime;
+            var coals = fire ? fire : ForgeFire.Main;
+            bool inFire = coals && renderers.Length > 0 && coals.Covers(renderers[0].bounds.center);
+            float target = inFire ? coals.Temperature : RoomCelsius;
+            float time = target > Celsius ? heatTime : coolTime;
             Celsius += (target - Celsius) * (1f - Mathf.Exp(-Time.deltaTime / time));
             Show();
         }
@@ -56,7 +58,7 @@ namespace BlacksmithMap.Forge
         public void Chill(float deltaTime)
         {
             Chilled?.Invoke(Celsius);
-            Celsius = RoomCelsius + (Celsius - RoomCelsius) * Mathf.Exp(-deltaTime / QuenchTime);
+            Celsius = RoomCelsius + (Celsius - RoomCelsius) * Mathf.Exp(-deltaTime / quenchTime);
         }
 
         void Show()

@@ -8,10 +8,10 @@ namespace BlacksmithMap.Player
     // It is invisible while it waits in its slot.
     public class BeltTool : MonoBehaviour
     {
-        const float SnapSpeed = 14f;
-        const float ThrowSpeed = 1.2f;    // slower releases go straight back to the belt
-        const float FlightTime = 0.6f;
-        const float ReturnTime = 0.3f;
+        [SerializeField] float snapSpeed = 14f;
+        [SerializeField] float throwSpeed = 1.2f;    // slower releases go straight back to the belt
+        [SerializeField] float flightTime = 0.6f;
+        [SerializeField] float returnTime = 0.3f;
 
         [Header("Shape (metres)")]
         public float headDistance = 0.28f;   // grip point to the far end
@@ -70,7 +70,7 @@ namespace BlacksmithMap.Player
         public void Release(Vector3 throwVelocity, Vector3 spin)
         {
             Released?.Invoke();
-            if (throwVelocity.magnitude < ThrowSpeed)
+            if (throwVelocity.magnitude < throwSpeed)
             {
                 Attach(home, Quaternion.identity);
                 return;
@@ -85,6 +85,9 @@ namespace BlacksmithMap.Player
         }
 
         public void Use() => Used?.Invoke();
+
+        // Call after the model of the tool was replaced.
+        public void RefreshLook() => appearance?.Refresh();
 
         // Distance from a point to the closest part of the tool, so any part of it can be grabbed.
         public float DistanceTo(Vector3 point)
@@ -120,7 +123,7 @@ namespace BlacksmithMap.Player
 
         void Settle()
         {
-            float step = 1f - Mathf.Exp(-SnapSpeed * Time.deltaTime);
+            float step = 1f - Mathf.Exp(-snapSpeed * Time.deltaTime);
             if (transform.localPosition.sqrMagnitude < 0.0004f) step = 1f;   // close enough: lock on
 
             transform.localPosition = Vector3.Lerp(transform.localPosition, Vector3.zero, step);
@@ -139,7 +142,7 @@ namespace BlacksmithMap.Player
             transform.RotateAround(middle, spinAxis, spinSpeed * Time.deltaTime);
 
             timer += Time.deltaTime;
-            if (timer < FlightTime) return;
+            if (timer < flightTime) return;
 
             state = State.Returning;
             returnPosition = transform.position;
@@ -151,7 +154,7 @@ namespace BlacksmithMap.Player
         void ComeBack()
         {
             timer += Time.deltaTime;
-            float t = Mathf.Clamp01(timer / ReturnTime);
+            float t = Mathf.Clamp01(timer / returnTime);
             transform.position = Vector3.Lerp(returnPosition, home.position, t * t);
             transform.rotation = Quaternion.Slerp(returnRotation, home.rotation, t);
 

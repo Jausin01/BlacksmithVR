@@ -9,7 +9,7 @@ namespace BlacksmithMap.Collect
     {
         const float VanishTime = 0.3f;
 
-        public ItemKind kind;
+        public ItemDefinition item;
         public Material glowMaterial;
         public AudioClip storeSound;
 
@@ -59,7 +59,7 @@ namespace BlacksmithMap.Collect
             transform.SetParent(null, true);
             box.enabled = false;
             body.isKinematic = true;
-            inventory.Add(kind);
+            inventory.Add(item);
             if (storeSound) AudioSource.PlayClipAtPoint(storeSound, transform.position, 0.5f);
             StartCoroutine(Vanish());
         }

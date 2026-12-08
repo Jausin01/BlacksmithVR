@@ -7,11 +7,11 @@ namespace BlacksmithMap.Forge
     // Lift the hand to fill the bellows again.
     public class ForgeBellows : MonoBehaviour
     {
-        const float Reach = 0.2f;          // from the handle, to take it
-        const float LetGoAt = 0.55f;
-        const float Stroke = 0.3f;         // hand travel of a full squeeze, in metres
-        const float Reopen = 1.5f;         // per second, when nobody holds it
-        const float Squash = 0.45f;        // how much the model flattens
+        [SerializeField] float reach = 0.2f;          // from the handle, to take it
+        [SerializeField] float letGoAt = 0.55f;
+        [SerializeField] float stroke = 0.3f;         // hand travel of a full squeeze, in metres
+        [SerializeField] float reopen = 1.5f;         // per second, when nobody holds it
+        [SerializeField] float squash = 0.45f;        // how much the model flattens
 
         public ForgeFire fire;
         public Vector3 handle;             // in the space of the model
@@ -36,7 +36,7 @@ namespace BlacksmithMap.Forge
 
         void Update()
         {
-            if (holder && (!holder.Gripping || holder.Held || Distance(holder) > LetGoAt)) holder = null;
+            if (holder && (!holder.Gripping || holder.Held || Distance(holder) > letGoAt)) holder = null;
             if (!holder) LookForHand();
 
             float before = squeeze;
@@ -44,16 +44,16 @@ namespace BlacksmithMap.Forge
             {
                 // Height in tracking space, so moving the rig does not pump.
                 float height = holder.transform.localPosition.y;
-                squeeze = Mathf.Clamp01(squeeze + (lastHeight - height) / Stroke);
+                squeeze = Mathf.Clamp01(squeeze + (lastHeight - height) / stroke);
                 lastHeight = height;
             }
             else
             {
-                squeeze = Mathf.MoveTowards(squeeze, 0f, Reopen * Time.deltaTime);
+                squeeze = Mathf.MoveTowards(squeeze, 0f, reopen * Time.deltaTime);
             }
 
             if (holder && squeeze > before) Push(squeeze - before);
-            transform.localScale = new Vector3(fullScale.x, fullScale.y * (1f - Squash * squeeze), fullScale.z);
+            transform.localScale = new Vector3(fullScale.x, fullScale.y * (1f - squash * squeeze), fullScale.z);
         }
 
         float Distance(PlayerHand hand) => Vector3.Distance(hand.transform.position, handlePoint);
@@ -63,7 +63,7 @@ namespace BlacksmithMap.Forge
         {
             PlayerHand near = null;
             foreach (var hand in PlayerHand.All)
-                if (!hand.Held && !hand.Carried && Distance(hand) < Reach) near = hand;
+                if (!hand.Held && !hand.Carried && Distance(hand) < reach) near = hand;
 
             if (near && near != touching) near.Input.Vibrate(0.4f, 0.05f);
             touching = near;

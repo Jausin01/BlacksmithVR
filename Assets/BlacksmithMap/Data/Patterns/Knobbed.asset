@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc535b67476e1014e8592ada661bd1d0, type: 3}
+  m_Name: Knobbed
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Forge.ForgePattern
+  isGuard: 1
+  flatGuard: 0
+  hits: 5
+  sections:
+  - At: 0
+    Width: 0.022
+    Thickness: 0.022
+    Offset: 0
+  - At: 0.015
+    Width: 0.036
+    Thickness: 0.036
+    Offset: 0
+  - At: 0.032
+    Width: 0.02
+    Thickness: 0.027
+    Offset: 0
+  - At: 0.09
+    Width: 0.025
+    Thickness: 0.035
+    Offset: 0
+  - At: 0.148
+    Width: 0.02
+    Thickness: 0.027
+    Offset: 0
+  - At: 0.165
+    Width: 0.036
+    Thickness: 0.036
+    Offset: 0
+  - At: 0.18
+    Width: 0.022
+    Thickness: 0.022
+    Offset: 0

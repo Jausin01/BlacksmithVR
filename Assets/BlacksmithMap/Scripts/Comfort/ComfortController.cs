@@ -13,6 +13,9 @@ namespace BlacksmithMap.Comfort
     {
         const float FirstOpenDelay = 1.5f;   // waits for head tracking
 
+        [Tooltip("The panel prefab (Prefabs/UI/ComfortMenu).")]
+        public ComfortMenuView menuPrefab;
+
         ComfortSettings settings;
         LocomotionApplier applier;
         HeightAdjuster height;
@@ -21,6 +24,12 @@ namespace BlacksmithMap.Comfort
         Transform head;
 
         public bool MenuOpen => menu != null && menu.IsOpen;
+
+        // Opens the panel in front of the player. The main menu uses it for Settings.
+        public void OpenMenu()
+        {
+            if (menu != null && head) menu.Open(head);
+        }
 
         IEnumerator Start()
         {
@@ -38,12 +47,14 @@ namespace BlacksmithMap.Comfort
             settings = ComfortSettings.Load();
             applier = new LocomotionApplier(rig);
             height = rig.gameObject.AddComponent<HeightAdjuster>();
-            menu = new ComfortMenu(settings, Commit, ResetToDefaults);
+            if (menuPrefab) menu = new ComfortMenu(settings, Commit, ResetToDefaults, menuPrefab);
+            else Debug.LogError("Comfort: no menu prefab assigned.");
             Apply();
             CreateToggleAction();
 
             // First launch: show the options so the player can choose before moving.
-            if (!ComfortSettings.HasSaved)
+            // With a main menu the options are reached from its Settings button instead.
+            if (menu != null && !ComfortSettings.HasSaved && !FindAnyObjectByType<Menu.MainMenu>())
             {
                 yield return new WaitForSeconds(FirstOpenDelay);
                 menu.Open(head);
@@ -52,11 +63,8 @@ namespace BlacksmithMap.Comfort
 
         void CreateToggleAction()
         {
-            toggle = new InputAction("ComfortMenu", InputActionType.Button);
-            toggle.AddBinding("<XRController>{LeftHand}/{MenuButton}");
-            toggle.AddBinding("<Keyboard>/f1");
-            toggle.performed += _ => menu.Toggle(head);
-            toggle.Enable();
+            toggle = GameInput.Action(GameInput.ComfortMenu);
+            toggle.performed += OnToggle;
         }
 
         void Apply()
@@ -74,10 +82,15 @@ namespace BlacksmithMap.Comfort
         void ResetToDefaults()
         {
             JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(new ComfortSettings()), settings);
-            menu.Refresh();
+            menu?.Refresh();
             Commit();
         }
 
-        void OnDestroy() => toggle?.Dispose();
+        void OnToggle(InputAction.CallbackContext context) => menu?.Toggle(head);
+
+        void OnDestroy()
+        {
+            if (toggle != null) toggle.performed -= OnToggle;
+        }
     }
 }

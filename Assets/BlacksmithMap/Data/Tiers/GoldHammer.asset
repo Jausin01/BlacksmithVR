@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f22af7adf585074da069fd6acbde49a, type: 3}
+  m_Name: GoldHammer
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Progress.ToolTier
+  kind: 0
+  level: 3
+  price: 300
+  title: Gold hammer
+  model: {fileID: 8814390216666377888, guid: 4e7d8687b27866d49834ee7b5f60bd5d, type: 3}
+  power: 1.7

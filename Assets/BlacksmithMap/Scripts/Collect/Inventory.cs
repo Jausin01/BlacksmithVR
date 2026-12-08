@@ -1,37 +1,84 @@
 using System;
+using System.Collections.Generic;
+using BlacksmithMap.Saving;
 using UnityEngine;
 
 namespace BlacksmithMap.Collect
 {
     // How many of each material the player is carrying.
-    public class Inventory : MonoBehaviour
+    public class Inventory : MonoBehaviour, ISaveable
     {
-        readonly int[] counts = new int[Enum.GetValues(typeof(ItemKind)).Length];
+        [Serializable]
+        public struct Stack
+        {
+            public ItemDefinition item;
+            public int count;
+        }
 
-        const int TestStock = 3;   // temporary, to try crafting without a trip to forest and mine
+        [Tooltip("Every material the player can carry, in the order of the board.")]
+        [SerializeField] ItemDefinition[] items = Array.Empty<ItemDefinition>();
+        [Tooltip("What the player starts with. Used to try crafting without a trip to the mine.")]
+        [SerializeField] Stack[] startingStock = Array.Empty<Stack>();
+
+        readonly Dictionary<ItemDefinition, int> counts = new Dictionary<ItemDefinition, int>();
 
         public event Action Changed;
 
-        void Awake()
+        public IReadOnlyList<ItemDefinition> Items => items;
+
+        [Serializable]
+        struct Saved
         {
-            counts[(int)ItemKind.OakWood] = TestStock;
-            counts[(int)ItemKind.IronOre] = TestStock;
-            counts[(int)ItemKind.CopperOre] = TestStock;
+            public string[] items;
+            public int[] counts;
         }
 
-        public int Count(ItemKind kind) => counts[(int)kind];
+        public string SaveKey => "inventory";
 
-        public void Add(ItemKind kind)
+        void Awake()
         {
-            counts[(int)kind]++;
+            foreach (var stack in startingStock)
+                if (stack.item) counts[stack.item] = stack.count;
+        }
+
+        void OnEnable() => SaveSystem.Register(this);
+        void OnDisable() => SaveSystem.Unregister(this);
+
+        public string Capture()
+        {
+            var saved = new Saved { items = new string[items.Length], counts = new int[items.Length] };
+            for (int i = 0; i < items.Length; i++)
+            {
+                saved.items[i] = items[i] ? items[i].name : "";
+                saved.counts[i] = Count(items[i]);
+            }
+            return JsonUtility.ToJson(saved);
+        }
+
+        // Replaces what the player carries, including the starting stock.
+        public void Restore(string json)
+        {
+            var saved = JsonUtility.FromJson<Saved>(json);
+            counts.Clear();
+            for (int i = 0; i < saved.items.Length; i++)
+                foreach (var item in items)
+                    if (item && item.name == saved.items[i]) counts[item] = saved.counts[i];
             Changed?.Invoke();
         }
 
-        public bool Take(ItemKind kind)
-        {
-            if (counts[(int)kind] == 0) return false;
+        public int Count(ItemDefinition item) => item && counts.TryGetValue(item, out int count) ? count : 0;
 
-            counts[(int)kind]--;
+        public void Add(ItemDefinition item)
+        {
+            counts[item] = Count(item) + 1;
+            Changed?.Invoke();
+        }
+
+        public bool Take(ItemDefinition item)
+        {
+            if (Count(item) == 0) return false;
+
+            counts[item]--;
             Changed?.Invoke();
             return true;
         }

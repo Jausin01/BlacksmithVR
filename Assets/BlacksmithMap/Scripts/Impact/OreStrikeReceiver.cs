@@ -1,3 +1,4 @@
+using BlacksmithMap.Progress;
 using UnityEngine;
 
 namespace BlacksmithMap.Impact
@@ -6,8 +7,6 @@ namespace BlacksmithMap.Impact
     [RequireComponent(typeof(OreNode), typeof(StrikeTarget))]
     public class OreStrikeReceiver : MonoBehaviour
     {
-        const int PickaxeLevel = 1;   // until tool upgrades exist
-
         OreNode node;
         StrikeTarget target;
 
@@ -22,7 +21,7 @@ namespace BlacksmithMap.Impact
 
         void OnStruck(Strike strike)
         {
-            if (strike.tool == ToolKind.Pickaxe) node.TryHit(PickaxeLevel);
+            if (strike.tool == ToolKind.Pickaxe) node.TryHit(ToolProgress.LevelOf(ToolKind.Pickaxe));
         }
     }
 }

@@ -67,7 +67,7 @@ namespace BlacksmithMap.Player
 
         public float DistanceTo(Vector3 point) => Vector3.Distance(point, box.ClosestPoint(point));
 
-        public void PickUp(Transform holder)
+        public virtual void PickUp(Transform holder)
         {
             EndHover();
             IsHeld = true;
@@ -79,6 +79,13 @@ namespace BlacksmithMap.Player
 
         // Where it comes back to if it falls out of the world.
         protected void SetHome() => homePosition = transform.position;
+
+        // Moves its place somewhere else, for things that are put back or pinned elsewhere.
+        protected void SetHome(Vector3 position, Quaternion rotation)
+        {
+            homePosition = position;
+            homeRotation = rotation;
+        }
 
         // Lets it go with a push, as something that has just broken off.
         public void Toss(Vector3 velocity)

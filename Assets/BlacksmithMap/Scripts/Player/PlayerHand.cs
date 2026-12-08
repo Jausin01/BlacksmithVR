@@ -48,17 +48,13 @@ namespace BlacksmithMap.Player
             root.SetActive(false);
             root.transform.SetParent(trackingSpace, false);
 
-            string device = $"<XRController>{{{side}Hand}}/";
             var driver = root.AddComponent<TrackedPoseDriver>();
-            driver.positionInput = new InputActionProperty(
-                new InputAction("Position", binding: device + "devicePosition", expectedControlType: "Vector3"));
-            driver.rotationInput = new InputActionProperty(
-                new InputAction("Rotation", binding: device + "deviceRotation", expectedControlType: "Quaternion"));
+            driver.positionInput = new InputActionProperty(GameInput.Action($"{side}/Position"));
+            driver.rotationInput = new InputActionProperty(GameInput.Action($"{side}/Rotation"));
 
             var hand = root.AddComponent<PlayerHand>();
             hand.Input = new HandInput(side);
-            hand.aim = new InputAction("Aim", binding: device + "pointerRotation", expectedControlType: "Quaternion");
-            hand.aim.Enable();
+            hand.aim = GameInput.Action($"{side}/Aim");
             hand.rig = Instantiate(model, root.transform).AddComponent<HandRig>();
             hand.rig.Setup(side);
 
@@ -100,7 +96,6 @@ namespace BlacksmithMap.Player
         void OnDestroy()
         {
             Input?.Dispose();
-            aim?.Dispose();
         }
     }
 }

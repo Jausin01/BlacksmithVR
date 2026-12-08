@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d72d765ac072b44a87c16f6b2ce4ddf, type: 3}
+  m_Name: Sapphire
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Collect.ItemDefinition
+  displayName: Sapphire
+  prefab: {fileID: 3787896886682545084, guid: 63d659752e2c8b64284f1709dc2a7b80, type: 3}
+  melts: {fileID: 0}
+  isWood: 0
+  isGem: 1
+  rarityBoost: 0
+  payBonus: 0.4

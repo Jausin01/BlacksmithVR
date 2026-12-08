@@ -9,14 +9,14 @@ namespace BlacksmithMap.Player
     // returns to its slot, flying first if it was thrown.
     public class ToolBelt : MonoBehaviour
     {
-        const float HipReach = 0.14f;           // how close the hand must be to a tool
-        const float ShoulderReach = 0.16f;
-        const float LeaveAt = 1.2f;             // times the reach, so the border does not buzz
-        const float HipHeight = 0.58f;          // fraction of the eye height
-        const float ShoulderDrop = 0.17f;       // from the eyes down to the shoulders
-        const float NeckUp = 0.1f, NeckForward = 0.08f;   // eyes relative to the neck
-        const float FollowAfterDegrees = 60f;   // the body ignores small head turns
-        const float TurnSpeed = 180f;
+        [SerializeField] float hipReach = 0.14f;           // how close the hand must be to a tool
+        [SerializeField] float shoulderReach = 0.16f;
+        [SerializeField] float leaveAt = 1.2f;             // times the reach, so the border does not buzz
+        [SerializeField] float hipHeight = 0.58f;          // fraction of the eye height
+        [SerializeField] float shoulderDrop = 0.17f;       // from the eyes down to the shoulders
+        [SerializeField] float neckUp = 0.1f, neckForward = 0.08f;   // eyes relative to the neck
+        [SerializeField] float followAfterDegrees = 60f;   // the body ignores small head turns
+        [SerializeField] float turnSpeed = 180f;
 
         class Slot
         {
@@ -59,7 +59,7 @@ namespace BlacksmithMap.Player
             if (layout.hasHint && hint)
                 hint.Add(Point(tool.name + "Hint", area, layout.hint), tool);
 
-            slots.Add(new Slot { tool = tool, reach = layout.area == BodyArea.Hips ? HipReach : ShoulderReach });
+            slots.Add(new Slot { tool = tool, reach = layout.area == BodyArea.Hips ? hipReach : shoulderReach });
         }
 
         static Transform Point(string name, Transform parent, Vector3 position)
@@ -100,7 +100,7 @@ namespace BlacksmithMap.Player
                 if (near != last) hand.Input.Vibrate(0.4f, 0.05f);
                 touching[hand] = near;
             }
-            else if (last != null && last.Score(hand.transform.position) > LeaveAt)
+            else if (last != null && last.Score(hand.transform.position) > leaveAt)
             {
                 touching[hand] = null;
             }
@@ -113,18 +113,18 @@ namespace BlacksmithMap.Player
             var head = rig.Camera.transform;
             float headYaw = HeadYaw();
             float difference = Mathf.Abs(Mathf.DeltaAngle(yaw, headYaw));
-            if (difference > FollowAfterDegrees) turning = true;
-            if (turning) yaw = Mathf.MoveTowardsAngle(yaw, headYaw, TurnSpeed * Time.deltaTime);
+            if (difference > followAfterDegrees) turning = true;
+            if (turning) yaw = Mathf.MoveTowardsAngle(yaw, headYaw, turnSpeed * Time.deltaTime);
             if (difference < 5f) turning = false;
 
-            Vector3 neck = head.position - head.rotation * new Vector3(0f, NeckUp, NeckForward);
+            Vector3 neck = head.position - head.rotation * new Vector3(0f, neckUp, neckForward);
             Vector3 local = rig.transform.InverseTransformPoint(neck);
-            float eyeHeight = local.y + NeckUp;
+            float eyeHeight = local.y + neckUp;
 
             transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            transform.localPosition = new Vector3(local.x, eyeHeight * HipHeight, local.z);
+            transform.localPosition = new Vector3(local.x, eyeHeight * hipHeight, local.z);
 
-            shoulders.localPosition = Vector3.up * (eyeHeight * (1f - HipHeight) - ShoulderDrop);
+            shoulders.localPosition = Vector3.up * (eyeHeight * (1f - hipHeight) - shoulderDrop);
             if (hint) hint.Refresh(head);
         }
 

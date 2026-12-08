@@ -3,7 +3,8 @@ using UnityEngine.Events;
 
 namespace BlacksmithMap
 {
-    public enum OreType { Iron, Copper, Silver, Gold, Ruby, Sapphire }
+    // New ores go at the end: the scene stores these as numbers.
+    public enum OreType { Iron, Copper, Silver, Gold, Ruby, Sapphire, Cobalt, Jade }
 
     // One mineable rock. The pickaxe script calls TryHit on impact.
     public class OreNode : MonoBehaviour
@@ -27,6 +28,13 @@ namespace BlacksmithMap
         {
             oreType = type;
             requiredPickaxeLevel = level;
+        }
+
+        // A new day: the rock has its ore again.
+        public void Restore()
+        {
+            hits = 0;
+            IsMined = false;
         }
 
         // Returns true when the hit counted.

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d72d765ac072b44a87c16f6b2ce4ddf, type: 3}
+  m_Name: JadeOre
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Collect.ItemDefinition
+  displayName: Jade ore
+  prefab: {fileID: 5020149142878326241, guid: de6d225aea9695449b2e69d896740445, type: 3}
+  melts: {fileID: 11400000, guid: 03e45c1f7426d71499d03637f947b8ff, type: 2}
+  isWood: 0

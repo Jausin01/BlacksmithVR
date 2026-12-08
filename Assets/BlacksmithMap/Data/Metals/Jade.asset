@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cce0d680dbbc61c42bf0c45ff91d3bbb, type: 3}
+  m_Name: Jade
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Forge.MetalDefinition
+  idealFrom: 620
+  idealTo: 740
+  damagedAbove: 860
+  workableMargin: 120
+  beat: 0.55
+  smeltSeconds: 30
+  barPrefab: {fileID: 6522362520276654614, guid: 564099e894277a1419b486f23827c585, type: 3}

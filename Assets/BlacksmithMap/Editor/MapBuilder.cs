@@ -50,8 +50,9 @@ namespace BlacksmithMap.Editor
             MapLighting.Build(layout.lights, map, gate);
             MarkStatic(map, gate);
             MapGameplay.PlaceRig(layout.spawn);
-            new GameObject("Comfort").AddComponent<Comfort.ComfortController>();
-            PlayerSetup.Create();
+            new GameObject("Comfort").AddComponent<Comfort.ComfortController>().menuPrefab =
+                AssetDatabase.LoadAssetAtPath<Comfort.ComfortMenuView>(PlayerPlacer.ComfortMenuPath);
+            PlayerPlacer.Place();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             MapBakeSetup.Prepare();

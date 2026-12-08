@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BlacksmithMap.Crafting;
 using UnityEngine;
 
@@ -10,6 +11,8 @@ namespace BlacksmithMap.Forge
     {
         const float Aside = 0.14f, Above = 0.04f;
 
+        readonly ForgePattern[] patterns;
+        readonly PatternChoice[] choices;
         readonly GameObject preview;
         readonly MeshFilter filter;
 
@@ -18,10 +21,14 @@ namespace BlacksmithMap.Forge
         int selected;           // kept from one bar to the next
         bool dirty;
 
-        public ForgePattern Selected => ForgePattern.All[selected];
+        public ForgePattern Selected => patterns[selected];
 
-        public PatternPicker(Material material)
+        public PatternPicker(Material material, ForgePattern[] patterns)
         {
+            this.patterns = patterns;
+            choices = new PatternChoice[patterns.Length];
+            for (int i = 0; i < patterns.Length; i++)
+                choices[i] = new PatternChoice(patterns[i].Name, patterns[i].IsGuard ? "Guard" : patterns[i].Hafted ? "Head" : "Blade");
             preview = new GameObject("ForgePattern");
             filter = preview.AddComponent<MeshFilter>();
             preview.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -36,15 +43,26 @@ namespace BlacksmithMap.Forge
 
         public bool IsChoosingFor(Workpiece work) => piece && work == piece;
 
+        public IReadOnlyList<PatternChoice> Choices => choices;
+        public int ChoiceIndex => selected;
+
+        public void Choose(int index)
+        {
+            if (!piece || index < 0 || index >= patterns.Length) return;
+            selected = index;
+            dirty = true;
+        }
+
         public void NextPattern()
         {
             if (!piece) return;
-            selected = (selected + 1) % ForgePattern.All.Length;
+            selected = (selected + 1) % patterns.Length;
             dirty = true;
         }
 
         public void Tick(Workpiece onAnvil)
         {
+            if (patterns.Length == 0) return;
             var open = onAnvil && onAnvil.Progress <= 0f && !onAnvil.IsFinished ? onAnvil : null;
             if (open != piece) dirty = true;
             piece = open;

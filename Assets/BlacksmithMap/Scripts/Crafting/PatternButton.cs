@@ -9,9 +9,14 @@ namespace BlacksmithMap.Crafting
         bool IsChoosing { get; }
         Vector3 ChoicePoint { get; }
         void NextPattern();
+
+        // The list the pattern panel shows, and the one chosen now.
+        IReadOnlyList<PatternChoice> Choices { get; }
+        int ChoiceIndex { get; }
+        void Choose(int index);
     }
 
-    // The A button (P on the keyboard), shared by every work place that has patterns.
+    // The A button (P on the keyboard, see the Input Actions asset), shared by every work place that has patterns.
     // It goes to the one the player is looking at.
     public static class PatternButton
     {
@@ -23,11 +28,8 @@ namespace BlacksmithMap.Crafting
             choosers.Add(chooser);
             if (action != null) return;
 
-            action = new InputAction("Pattern", InputActionType.Button);
-            action.AddBinding("<XRController>{RightHand}/primaryButton");
-            action.AddBinding("<Keyboard>/p");
+            action = GameInput.Action(GameInput.Pattern);
             action.performed += OnPressed;
-            action.Enable();
         }
 
         public static void Remove(IPatternChooser chooser)
@@ -35,7 +37,7 @@ namespace BlacksmithMap.Crafting
             choosers.Remove(chooser);
             if (choosers.Count > 0 || action == null) return;
 
-            action.Dispose();
+            action.performed -= OnPressed;
             action = null;
         }
 

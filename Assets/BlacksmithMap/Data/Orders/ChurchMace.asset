@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a20e3eaaa3d8f3499683e9234ce0d48, type: 3}
+  m_Name: ChurchMace
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Orders.OrderDefinition
+  customer: Battle Cleric
+  metal: {fileID: 11400000, guid: 3af1fd8c858761a498fb96114288f230, type: 2}
+  pattern: {fileID: 11400000, guid: 6bf0312a891a3034f9ed0cdc16e017fb, type: 2}
+  minRarity: 1
+  wantsGem: 0
+  payment: 170

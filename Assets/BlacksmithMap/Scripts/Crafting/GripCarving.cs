@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BlacksmithMap.Collect;
 using BlacksmithMap.Forge;
 using BlacksmithMap.Impact;
@@ -10,13 +11,16 @@ namespace BlacksmithMap.Crafting
     [RequireComponent(typeof(DropZone))]
     public class GripCarving : MonoBehaviour, IPatternChooser
     {
-        const int Chops = 4;
-        const float OnLog = 0.08f;                  // a blow this close to the log counts
-        const float Aside = 0.16f, Above = 0.06f;   // where the silhouette floats
+        [SerializeField, Min(1)] int requiredChops = 4;
+        [SerializeField] float onLog = 0.08f;                  // a blow this close to the log counts
+        [SerializeField] float aside = 0.16f, above = 0.06f;   // where the silhouette floats
 
-        public SwordPart[] templates;   // one per grip style, inactive in the scene
+        [Tooltip("The grips the A button goes through, in order.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("templates")]
+        public SwordPart[] grips = new SwordPart[0];
         public Material ghostMaterial;
 
+        readonly List<PatternChoice> choices = new List<PatternChoice>();
         DropZone zone;
         ForgeReadout readout;
         Pickup log;
@@ -25,6 +29,27 @@ namespace BlacksmithMap.Crafting
         int chops;
 
         public bool IsChoosing => log && chops == 0;   // the first chop fixes the style
+        public int ChoiceIndex => selected;
+
+        public IReadOnlyList<PatternChoice> Choices
+        {
+            get
+            {
+                if (choices.Count != grips.Length)
+                {
+                    choices.Clear();
+                    foreach (var grip in grips) choices.Add(new PatternChoice(grip.style, grip.kind == PartKind.Shaft ? "Shaft" : "Grip"));
+                }
+                return choices;
+            }
+        }
+
+        public void Choose(int index)
+        {
+            if (!IsChoosing || index < 0 || index >= grips.Length) return;
+            selected = index;
+            ClearPreview();
+        }
         public Vector3 ChoicePoint => log.transform.position;
 
         void Awake()
@@ -48,7 +73,7 @@ namespace BlacksmithMap.Crafting
         public void NextPattern()
         {
             if (!IsChoosing) return;
-            selected = (selected + 1) % templates.Length;
+            selected = (selected + 1) % grips.Length;
             ClearPreview();
         }
 
@@ -61,7 +86,7 @@ namespace BlacksmithMap.Crafting
                 chops = 0;
                 ClearPreview();
             }
-            if (!log || templates == null || templates.Length == 0)
+            if (!log || grips == null || grips.Length == 0)
             {
                 readout.Hide();
                 return;
@@ -76,29 +101,28 @@ namespace BlacksmithMap.Crafting
         {
             foreach (var item in Carryable.Carryables)
             {
-                if (item is Pickup pickup && !pickup.IsHeld && !pickup.IsStored && IsWood(pickup.kind) &&
-                    zone.area.Contains(pickup.transform.position))
+                if (item is Pickup pickup && !pickup.IsHeld && !pickup.IsStored && IsWood(pickup.item) &&
+                    zone.Area.Contains(pickup.transform.position))
                     return pickup;
             }
             return null;
         }
 
-        static bool IsWood(ItemKind kind) =>
-            kind == ItemKind.OakWood || kind == ItemKind.PineWood || kind == ItemKind.BirchWood;
+        static bool IsWood(ItemDefinition item) => item && item.isWood;
 
         void OnStrike(StrikeSurface surface, Strike strike)
         {
             if (!log || strike.tool != ToolKind.Axe) return;
-            if (log.Bounds.SqrDistance(strike.point) > OnLog * OnLog) return;
-            if (++chops >= Chops) Finish();
+            if (log.Bounds.SqrDistance(strike.point) > onLog * onLog) return;
+            if (++chops >= requiredChops) Finish();
         }
 
         void Finish()
         {
-            var grip = Instantiate(templates[selected], log.transform.position + Vector3.up * 0.04f,
+            var grip = Instantiate(grips[selected], log.transform.position + Vector3.up * 0.04f,
                 Quaternion.LookRotation(LogDirection()));
             grip.gameObject.SetActive(true);
-            grip.wood = log.kind;
+            grip.wood = log.item;
             grip.Toss(Vector3.up * 0.4f);
 
             Destroy(log.gameObject);
@@ -120,7 +144,7 @@ namespace BlacksmithMap.Crafting
             if (!preview)
             {
                 preview = new GameObject("GripPattern");
-                foreach (Transform shape in templates[selected].transform)
+                foreach (Transform shape in grips[selected].transform)
                 {
                     var copy = Instantiate(shape.gameObject, preview.transform, false);
                     if (ghostMaterial) copy.GetComponent<Renderer>().sharedMaterial = ghostMaterial;
@@ -131,7 +155,7 @@ namespace BlacksmithMap.Crafting
             Vector3 away = camera ? log.transform.position - camera.transform.position : Vector3.forward;
             away.y = 0f;
             preview.transform.SetPositionAndRotation(
-                log.transform.position + away.normalized * Aside + Vector3.up * Above,
+                log.transform.position + away.normalized * aside + Vector3.up * above,
                 Quaternion.LookRotation(LogDirection()));
         }
 
@@ -143,10 +167,11 @@ namespace BlacksmithMap.Crafting
 
         void ShowText()
         {
-            string style = templates[selected].style;
+            string style = grips[selected].style;
+            string part = grips[selected].kind == PartKind.Shaft ? "Shaft" : "Grip";
             string text = chops == 0
-                ? $"Grip: {style}  (A to change)\n{ItemNames.Of(log.kind)} - chop with the axe"
-                : $"Grip: {style}\nCarving {chops}/{Chops}";
+                ? $"{part}: {style}  (A to change)\n{log.item.displayName} - chop with the axe"
+                : $"{part}: {style}\nCarving {chops}/{requiredChops}";
 
             var bounds = log.Bounds;
             readout.Show(new Vector3(bounds.center.x, bounds.max.y, bounds.center.z), text);

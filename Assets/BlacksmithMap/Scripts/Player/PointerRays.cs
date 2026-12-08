@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using BlacksmithMap.Comfort;
+using BlacksmithMap.Crafting;
+using BlacksmithMap.Menu;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 
@@ -22,7 +24,7 @@ namespace BlacksmithMap.Player
 
         void LateUpdate()
         {
-            bool show = menu && menu.MenuOpen;
+            bool show = MainMenu.IsOpen || PatternPanel.AnyOpen || (menu && menu.MenuOpen);
             foreach (var line in lines)
                 if (line.activeSelf != show)
                     line.SetActive(show);

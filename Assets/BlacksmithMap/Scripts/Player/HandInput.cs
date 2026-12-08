@@ -1,11 +1,12 @@
 using System;
+using Hand = BlacksmithMap.Comfort.Hand;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
-using Hand = BlacksmithMap.Comfort.Hand;
 
 namespace BlacksmithMap.Player
 {
-    // Buttons and vibration of one controller.
+    // Buttons and vibration of one controller. The actions live in the Input Actions asset,
+    // in the map named after the hand ("Left" or "Right").
     public class HandInput : IDisposable
     {
         readonly InputAction grip, trigger, thumb;
@@ -13,21 +14,10 @@ namespace BlacksmithMap.Player
 
         public HandInput(Hand side)
         {
-            string device = $"<XRController>{{{side}Hand}}/";
             node = side == Hand.Left ? XRNode.LeftHand : XRNode.RightHand;
-
-            grip = Create(device + "grip");
-            trigger = Create(device + "trigger");
-            thumb = Create(device + "thumbstickTouched");
-            thumb.AddBinding(device + "primaryTouched");
-            thumb.AddBinding(device + "secondaryTouched");
-        }
-
-        static InputAction Create(string binding)
-        {
-            var action = new InputAction(type: InputActionType.Value, binding: binding);
-            action.Enable();
-            return action;
+            grip = GameInput.Action($"{side}/Grip");
+            trigger = GameInput.Action($"{side}/Trigger");
+            thumb = GameInput.Action($"{side}/ThumbResting");
         }
 
         public float Grip => grip.ReadValue<float>();
@@ -40,11 +30,7 @@ namespace BlacksmithMap.Player
             if (controller.isValid) controller.SendHapticImpulse(0u, strength, seconds);
         }
 
-        public void Dispose()
-        {
-            grip.Dispose();
-            trigger.Dispose();
-            thumb.Dispose();
-        }
+        // The actions belong to the asset, which GameInput turns off.
+        public void Dispose() { }
     }
 }

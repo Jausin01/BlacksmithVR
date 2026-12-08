@@ -1,3 +1,4 @@
+using System;
 using BlacksmithMap.Comfort;
 using Unity.XR.CoreUtils;
 using UnityEngine;
@@ -11,12 +12,19 @@ namespace BlacksmithMap.Player
 
         public Material hintMaterial;   // dot that marks a tool slot
 
-        [Header("Tools")]
-        public BeltTool hammer;
-        public BeltTool pickaxe;
-        public BeltTool axe;
-        public BeltTool tongs;
-        public BeltTool flashlight;
+        [Serializable]
+        public class BeltSlot
+        {
+            public BeltTool tool;
+            public SlotLayout layout;
+        }
+
+        [Header("Tool belt")]
+        [Tooltip("The belt object of the scene. Its numbers (reach, height) can be tuned in play mode.")]
+        public ToolBelt belt;
+        [Tooltip("One entry per tool: where on the body it waits.")]
+        public BeltSlot[] slots = new BeltSlot[0];
+
 
         void Start()
         {
@@ -55,17 +63,14 @@ namespace BlacksmithMap.Player
                     child.gameObject.SetActive(false);
         }
 
-        // Positions are defined in BeltLayout.
+        // Positions are set per tool in the Slots list.
         void CreateBelt(XROrigin rig, PlayerHand[] hands)
         {
-            var belt = new GameObject("ToolBelt").AddComponent<ToolBelt>();
-            belt.Setup(rig, hands, hintMaterial);
+            var body = belt ? belt : new GameObject("ToolBelt").AddComponent<ToolBelt>();
+            body.Setup(rig, hands, hintMaterial);
 
-            belt.AddSlot(hammer, BeltLayout.Hammer);
-            belt.AddSlot(tongs, BeltLayout.Tongs);
-            belt.AddSlot(pickaxe, BeltLayout.Pickaxe);
-            belt.AddSlot(axe, BeltLayout.Axe);
-            belt.AddSlot(flashlight, BeltLayout.Flashlight);
+            foreach (var slot in slots)
+                body.AddSlot(slot.tool, slot.layout);
         }
     }
 }

@@ -1,3 +1,4 @@
+using BlacksmithMap.Collect;
 using BlacksmithMap.Impact;
 using BlacksmithMap.Player;
 using UnityEngine;
@@ -8,8 +9,11 @@ namespace BlacksmithMap.Forge
     [RequireComponent(typeof(Workpiece))]
     public class SwordAssembly : MonoBehaviour
     {
-        const float SnapDistance = 0.09f;
+        [SerializeField] float snapDistance = 0.09f;
+        [Tooltip("Size of a gem once set in the pommel, compared to the loose one.")]
+        [SerializeField, Range(0.1f, 1f)] float gemScale = 0.4f;
         const float GuardAt = ForgePattern.TangLength, GripAt = 0.05f;   // metres from the tang end
+        const float ShaftAt = ForgePattern.TangLength;                  // a shaft ends where the head begins
 
         public AudioClip click;
 
@@ -19,10 +23,12 @@ namespace BlacksmithMap.Forge
 
         void Update()
         {
-            if (!work.IsFinished || work.HasGrip || work.Style.IsGuard) return;
+            if (!work.IsFinished || work.Style.IsGuard) return;
+            if (work.HasGrip) { TryGem(); return; }
 
-            var needed = work.HasGuard ? PartKind.Grip : PartKind.Guard;
-            work.Socket(needed == PartKind.Guard ? GuardAt : GripAt, out var position, out var rotation);
+            bool hafted = work.Style.Hafted;
+            var needed = hafted ? PartKind.Shaft : work.HasGuard ? PartKind.Grip : PartKind.Guard;
+            work.Socket(hafted ? ShaftAt : needed == PartKind.Guard ? GuardAt : GripAt, out var position, out var rotation);
 
             foreach (var item in Carryable.Carryables)
             {
@@ -42,7 +48,28 @@ namespace BlacksmithMap.Forge
             }
         }
 
-        static bool Near(Vector3 part, Vector3 socket) => Vector3.Distance(part, socket) <= SnapDistance;
+        // A gem held at the pommel of a complete sword is set in it, one gem per sword.
+        void TryGem()
+        {
+            if (work.Gem || work.Style.Hafted) return;   // gems go in the pommel of a sword
+            work.Socket(0f, out var position, out var rotation);
+
+            foreach (var item in Carryable.Carryables)
+            {
+                if (!item.IsHeld || !(item is Pickup gem) || !gem.item || !gem.item.isGem) continue;
+                if (!Near(gem.transform.position, position)) continue;
+
+                LeaveHand(gem);
+                work.Gem = gem.item;
+                var piece = gem.gameObject;
+                DestroyImmediate(gem);
+                piece.transform.localScale *= gemScale;
+                Attach(piece, position, rotation);
+                return;   // the list changed
+            }
+        }
+
+        bool Near(Vector3 part, Vector3 socket) => Vector3.Distance(part, socket) <= snapDistance;
 
         // The part stops being a loose object and becomes a piece of the sword.
         void Fit(SwordPart part, Vector3 position, Quaternion rotation)

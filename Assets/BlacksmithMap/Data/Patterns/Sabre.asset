@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc535b67476e1014e8592ada661bd1d0, type: 3}
+  m_Name: Sabre
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Forge.ForgePattern
+  isGuard: 0
+  flatGuard: 0
+  hits: 12
+  sections:
+  - At: 0
+    Width: 0.018
+    Thickness: 0.012
+    Offset: 0
+  - At: 0.107
+    Width: 0.018
+    Thickness: 0.012
+    Offset: 0
+  - At: 0.113
+    Width: 0.052
+    Thickness: 0.02
+    Offset: 0
+  - At: 0.281
+    Width: 0.05
+    Thickness: 0.019
+    Offset: 0.004
+  - At: 0.42499998
+    Width: 0.056
+    Thickness: 0.017
+    Offset: 0.016
+  - At: 0.521
+    Width: 0.05
+    Thickness: 0.014
+    Offset: 0.033
+  - At: 0.593
+    Width: 0.005
+    Thickness: 0.006
+    Offset: 0.058

@@ -11,50 +11,60 @@ namespace BlacksmithMap.Collect
     [RequireComponent(typeof(Inventory))]
     public class InventoryPanel : MonoBehaviour
     {
-        const int Columns = 3;
-        const float Spacing = 0.15f, SlotSize = 0.135f;
-        const float Distance = 0.5f, Drop = 0.3f;
-        const float TakeReach = 0.08f;
-        const float ViewSize = 0.065f;
+        [Header("Layout (metres)")]
+        [SerializeField, Min(1)] int columns = 3;
+        [SerializeField] float spacing = 0.15f;
+        [SerializeField] float distance = 0.5f, drop = 0.3f;   // in front of the head, and below it
+        [SerializeField] float takeReach = 0.08f;
+        [SerializeField] float viewSize = 0.065f;               // the item model is fitted to this
 
         class Slot
         {
-            public ItemKind kind;
+            public ItemDefinition item;
             public Transform root;
-            public TextMeshPro label;
+            public InventorySlotView ui;
             public GameObject view;
         }
 
         public ItemCatalog catalog;
-        public Material slotMaterial;
+        [Tooltip("One slot of the board: background, label and the place of the item model.")]
+        public InventorySlotView slotPrefab;
 
         readonly List<Slot> slots = new List<Slot>();
         readonly Dictionary<PlayerHand, Slot> touching = new Dictionary<PlayerHand, Slot>();
         Inventory inventory;
-        InputAction toggle;
         Transform board;
 
         void Awake()
         {
             inventory = GetComponent<Inventory>();
             inventory.Changed += Refresh;
-
-            toggle = new InputAction("Inventory", InputActionType.Button);
-            toggle.AddBinding("<XRController>{LeftHand}/secondaryButton");
-            toggle.AddBinding("<Keyboard>/i");
-            toggle.performed += _ => Toggle();
-            toggle.Enable();
+            if (!catalog) catalog = FindAnyObjectByType<ItemCatalog>();   // it lives in the scene, not in the prefab
         }
 
-        void OnDestroy()
+        void OnEnable() => GameInput.Action(GameInput.Inventory).performed += OnToggle;
+
+        void OnDisable()
         {
-            inventory.Changed -= Refresh;
-            toggle.Dispose();
+            var action = GameInput.Find(GameInput.Inventory);
+            if (action != null) action.performed -= OnToggle;
         }
+
+        void OnDestroy() => inventory.Changed -= Refresh;
+
+        void OnToggle(InputAction.CallbackContext context) => Toggle();
 
         void Toggle()
         {
-            if (!board) Build();
+            if (!board)
+            {
+                if (!slotPrefab)
+                {
+                    Debug.LogWarning("Inventory: no slot prefab. Run Blacksmith > Fix Inventory Wiring.", this);
+                    return;
+                }
+                Build();
+            }
             bool open = !board.gameObject.activeSelf;
             board.gameObject.SetActive(open);
             if (open) Place();
@@ -70,7 +80,7 @@ namespace BlacksmithMap.Collect
             forward.y = 0f;
             forward.Normalize();
             board.SetPositionAndRotation(
-                head.transform.position + forward * Distance + Vector3.down * Drop,
+                head.transform.position + forward * distance + Vector3.down * drop,
                 Quaternion.LookRotation(forward) * Quaternion.Euler(20f, 0f, 0f));
             Refresh();
         }
@@ -78,39 +88,27 @@ namespace BlacksmithMap.Collect
         void Build()
         {
             board = new GameObject("InventoryBoard").transform;
-            int count = System.Enum.GetValues(typeof(ItemKind)).Length;
-            int rows = Mathf.CeilToInt(count / (float)Columns);
+            int count = inventory.Items.Count;
+            int rows = Mathf.CeilToInt(count / (float)columns);
 
             for (int i = 0; i < count; i++)
             {
-                var slot = new Slot { kind = (ItemKind)i, root = new GameObject("Slot").transform };
-                slot.root.SetParent(board, false);
+                var ui = Instantiate(slotPrefab, board);
+                var slot = new Slot { item = inventory.Items[i], root = ui.transform, ui = ui };
                 slot.root.localPosition = new Vector3(
-                    (i % Columns - (Columns - 1) * 0.5f) * Spacing,
-                    ((rows - 1) * 0.5f - i / Columns) * Spacing, 0f);
+                    (i % columns - (columns - 1) * 0.5f) * spacing,
+                    ((rows - 1) * 0.5f - i / columns) * spacing, 0f);
 
-                Background(slot.root);
-                slot.view = View(slot.kind, slot.root);
-                slot.label = Label(slot.root);
+                slot.view = View(slot.item, slot.root);
                 slots.Add(slot);
             }
             board.gameObject.SetActive(false);
         }
 
-        void Background(Transform parent)
-        {
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(quad.GetComponent<Collider>());
-            quad.transform.SetParent(parent, false);
-            quad.transform.localPosition = Vector3.forward * 0.05f;
-            quad.transform.localScale = Vector3.one * SlotSize;
-            if (slotMaterial) quad.GetComponent<Renderer>().sharedMaterial = slotMaterial;
-        }
-
         // A small copy of the material, fitted inside the slot.
-        GameObject View(ItemKind kind, Transform parent)
+        GameObject View(ItemDefinition item, Transform parent)
         {
-            var view = catalog ? catalog.View(kind, parent) : null;
+            var view = catalog ? catalog.View(item, parent) : null;
             if (!view) return null;
 
             view.SetActive(true);
@@ -121,32 +119,20 @@ namespace BlacksmithMap.Collect
             foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
             float largest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
 
-            float scale = ViewSize / Mathf.Max(largest, 0.001f);
+            float scale = viewSize / Mathf.Max(largest, 0.001f);
             Vector3 offset = (bounds.center - view.transform.position) * scale;
             view.transform.localScale *= scale;
             view.transform.position = parent.position + Vector3.up * 0.012f - offset;
             return view;
         }
 
-        static TextMeshPro Label(Transform parent)
-        {
-            var root = new GameObject("Label");
-            root.transform.SetParent(parent, false);
-            var label = root.AddComponent<TextMeshPro>();
-            label.rectTransform.sizeDelta = new Vector2(SlotSize, 0.045f);
-            label.rectTransform.localPosition = new Vector3(0f, -0.045f, 0f);
-            label.alignment = TextAlignmentOptions.Center;
-            label.fontSize = 0.17f;
-            return label;
-        }
-
         void Refresh()
         {
             foreach (var slot in slots)
             {
-                int count = inventory.Count(slot.kind);
-                slot.label.text = $"{ItemNames.Of(slot.kind)}\nx{count}";
-                slot.label.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.35f);
+                int count = inventory.Count(slot.item);
+                slot.ui.label.text = $"{slot.item.displayName}\nx{count}";
+                slot.ui.label.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.35f);
                 if (slot.view) slot.view.SetActive(count > 0);
             }
         }
@@ -171,7 +157,7 @@ namespace BlacksmithMap.Collect
         Slot Closest(Vector3 point)
         {
             Slot best = null;
-            float bestDistance = TakeReach;
+            float bestDistance = takeReach;
             foreach (var slot in slots)
             {
                 float distance = Vector3.Distance(point, slot.root.position);
@@ -184,9 +170,9 @@ namespace BlacksmithMap.Collect
 
         void Take(PlayerHand hand, Slot slot)
         {
-            if (!catalog || !inventory.Take(slot.kind)) return;
+            if (!catalog || !inventory.Take(slot.item)) return;
 
-            var item = catalog.Spawn(slot.kind, hand.transform.position, true);
+            var item = catalog.Spawn(slot.item, hand.transform.position, true);
             if (!item) return;
 
             item.PickUp(hand.transform);

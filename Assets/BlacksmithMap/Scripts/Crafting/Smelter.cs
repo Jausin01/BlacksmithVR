@@ -10,23 +10,24 @@ namespace BlacksmithMap.Crafting
     [RequireComponent(typeof(DropZone))]
     public class Smelter : MonoBehaviour
     {
-        const int OrePerBar = 3;
-        const float OutputCelsius = 750f;    // comes out glowing
-        const float ClearRadius = 0.18f;     // the last bar must be taken before the next one
-        const float PuffEvery = 0.2f;
+        [SerializeField] int orePerBar = 3;
+        [SerializeField] float outputCelsius = 750f;    // comes out glowing
+        [SerializeField] float clearRadius = 0.18f;     // the last bar must be taken before the next one
+        [SerializeField] float puffEvery = 0.2f;
         const float ReadFrom = 3f;           // metres
 
-        // Same order as MetalKind: copper, iron, silver, gold.
-        static readonly float[] Seconds = { 8f, 14f, 18f, 22f };
-
-        public Ingot[] templates;            // one bar per MetalKind, inactive in the scene
-        public Vector3 output, chimney, sign;   // world space
+        [Tooltip("Where the bar appears.")]
+        public Transform outputPoint;
+        [Tooltip("Where the smoke rises.")]
+        public Transform chimneyPoint;
+        [Tooltip("Where the text floats.")]
+        public Transform signPoint;
         public Material smokeMaterial;
         public AudioClip done;
         public float timeFactor = 1f;        // an upgrade lowers it
 
-        readonly int[] ore = new int[4];
-        readonly Queue<MetalKind> queue = new Queue<MetalKind>();
+        readonly Dictionary<MetalDefinition, int> ore = new Dictionary<MetalDefinition, int>();
+        readonly Queue<MetalDefinition> queue = new Queue<MetalDefinition>();
         DropZone zone;
         ForgeReadout readout;
         SteamEmitter smoke;
@@ -52,34 +53,28 @@ namespace BlacksmithMap.Crafting
             foreach (var item in Carryable.Carryables)
             {
                 if (!(item is Pickup pickup) || pickup.IsHeld || pickup.IsStored) continue;
-                if (!zone.area.Contains(pickup.transform.position)) continue;
-                if (!TryMetal(pickup.kind, out var metal)) continue;
+                if (!zone.Area.Contains(pickup.transform.position)) continue;
+                var metal = pickup.item ? pickup.item.melts : null;
+                if (!metal) continue;   // gems are not melted
 
                 Destroy(pickup.gameObject);
                 pickup.gameObject.SetActive(false);   // out of the list at once
-                if (done) AudioSource.PlayClipAtPoint(done, output, 0.2f);
+                if (done) AudioSource.PlayClipAtPoint(done, Output, 0.2f);
 
-                if (++ore[(int)metal] >= OrePerBar)
+                ore.TryGetValue(metal, out int loaded);
+                if (++loaded >= orePerBar)
                 {
-                    ore[(int)metal] = 0;
+                    loaded = 0;
                     queue.Enqueue(metal);
                 }
+                ore[metal] = loaded;
                 return;
             }
         }
 
-        // Gems are not melted.
-        static bool TryMetal(ItemKind kind, out MetalKind metal)
-        {
-            switch (kind)
-            {
-                case ItemKind.CopperOre: metal = MetalKind.Copper; return true;
-                case ItemKind.IronOre: metal = MetalKind.Iron; return true;
-                case ItemKind.SilverOre: metal = MetalKind.Silver; return true;
-                case ItemKind.GoldOre: metal = MetalKind.Gold; return true;
-                default: metal = default; return false;
-            }
-        }
+        Vector3 Output => outputPoint.position;
+        Vector3 Chimney => chimneyPoint.position;
+        Vector3 Sign => signPoint.position;
 
         void Melt()
         {
@@ -88,12 +83,12 @@ namespace BlacksmithMap.Crafting
             var metal = queue.Peek();
             if (progress < 1f)
             {
-                progress += Time.deltaTime / (Seconds[(int)metal] * timeFactor);
+                progress += Time.deltaTime / (metal.smeltSeconds * timeFactor);
                 puffTimer += Time.deltaTime;
-                if (smoke != null && puffTimer >= PuffEvery)
+                if (smoke != null && puffTimer >= puffEvery)
                 {
                     puffTimer = 0f;
-                    smoke.Puff(chimney);
+                    smoke.Puff(Chimney);
                 }
                 return;
             }
@@ -107,26 +102,26 @@ namespace BlacksmithMap.Crafting
         bool OutputTaken()
         {
             foreach (var ingot in Ingot.All)
-                if (!ingot.IsHeld && Vector3.Distance(ingot.Bounds.center, output) < ClearRadius) return true;
+                if (!ingot.IsHeld && Vector3.Distance(ingot.Bounds.center, Output) < clearRadius) return true;
             return false;
         }
 
-        void Pour(MetalKind metal)
+        void Pour(MetalDefinition metal)
         {
-            var template = templates[(int)metal];
+            var template = metal.barPrefab;
             if (!template) return;
 
-            var bar = Instantiate(template, output + Vector3.up * 0.05f, template.transform.rotation);
+            var bar = Instantiate(template, Output + Vector3.up * 0.05f, template.transform.rotation);
             bar.gameObject.SetActive(true);
-            bar.GetComponent<MetalHeat>().SetTemperature(OutputCelsius);
+            bar.GetComponent<MetalHeat>().SetTemperature(outputCelsius);
             bar.Toss(Vector3.zero);
-            if (done) AudioSource.PlayClipAtPoint(done, output);
+            if (done) AudioSource.PlayClipAtPoint(done, Output);
         }
 
         void ShowText()
         {
             var camera = Camera.main;
-            if (!camera || Vector3.Distance(camera.transform.position, sign) > ReadFrom)
+            if (!camera || Vector3.Distance(camera.transform.position, Sign) > ReadFrom)
             {
                 readout.Hide();
                 return;
@@ -136,23 +131,23 @@ namespace BlacksmithMap.Crafting
             if (queue.Count > 0)
             {
                 var metal = queue.Peek();
-                int left = Mathf.CeilToInt((1f - progress) * Seconds[(int)metal] * timeFactor);
+                int left = Mathf.CeilToInt((1f - progress) * metal.smeltSeconds * timeFactor);
                 text += progress < 1f
-                    ? $"\nMelting {Metal.Of(metal).name} {Mathf.FloorToInt(progress * 100f)}%  ({left}s)"
+                    ? $"\nMelting {metal.name} {Mathf.FloorToInt(progress * 100f)}%  ({left}s)"
                     : "\nTake the bar";
                 if (queue.Count > 1) text += $"  +{queue.Count - 1}";
             }
 
             bool loaded = false;
-            for (int i = 0; i < ore.Length; i++)
+            foreach (var pair in ore)
             {
-                if (ore[i] == 0) continue;
-                text += $"\n{Metal.Of((MetalKind)i).name} ore {ore[i]}/{OrePerBar}";
+                if (pair.Value == 0) continue;
+                text += $"\n{pair.Key.name} ore {pair.Value}/{orePerBar}";
                 loaded = true;
             }
-            if (!loaded && queue.Count == 0) text += $"\nDrop {OrePerBar} ore of a metal";
+            if (!loaded && queue.Count == 0) text += $"\nDrop {orePerBar} ore of a metal";
 
-            readout.Show(sign, text);
+            readout.Show(Sign, text);
         }
     }
 }

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f22af7adf585074da069fd6acbde49a, type: 3}
+  m_Name: CobaltAxe
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Progress.ToolTier
+  kind: 2
+  level: 4
+  price: 400
+  title: Cobalt axe
+  model: {fileID: 1605344612807523357, guid: ed7f7e452e85f9c4592e8c233e509c53, type: 3}
+  power: 3.5

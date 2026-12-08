@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cce0d680dbbc61c42bf0c45ff91d3bbb, type: 3}
+  m_Name: Cobalt
+  m_EditorClassIdentifier: Assembly-CSharp::BlacksmithMap.Forge.MetalDefinition
+  idealFrom: 980
+  idealTo: 1100
+  damagedAbove: 1250
+  workableMargin: 150
+  beat: 0.6
+  smeltSeconds: 26
+  barPrefab: {fileID: 7374414959634143395, guid: 105f91d1c0e061b4a9ed4718bb930e94, type: 3}

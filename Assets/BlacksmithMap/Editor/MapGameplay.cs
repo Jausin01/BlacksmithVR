@@ -24,6 +24,8 @@ namespace BlacksmithMap.Editor
                 case "ouro": return OreType.Gold;
                 case "rubi": return OreType.Ruby;
                 case "azul": return OreType.Sapphire;
+                case "cobalto": return OreType.Cobalt;
+                case "jade": return OreType.Jade;
                 default: return OreType.Iron;
             }
         }

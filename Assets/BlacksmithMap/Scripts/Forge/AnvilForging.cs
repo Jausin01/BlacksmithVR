@@ -1,4 +1,5 @@
 using BlacksmithMap.Impact;
+using BlacksmithMap.Progress;
 using UnityEngine;
 
 namespace BlacksmithMap.Forge
@@ -7,19 +8,23 @@ namespace BlacksmithMap.Forge
     // Any hammer blow on hot metal shapes it; aim and rhythm decide the quality.
     public class AnvilForging : MonoBehaviour
     {
-        const float TooColdScore = 0.7f, TooHotScore = 0.8f, DamagedScore = 0.5f;   // outside the ideal range
-        const float SlowBeat = 1.1f, FastBeat = 0.85f;         // times the metal's beat, cold to hot
-        const float SlowShaping = 0.9f, FastShaping = 1.25f;   // hotter metal moves more
-        const float PerfectTime = 0.13f, GoodTime = 0.27f;
-        const float PerfectAim = 0.05f, GoodAim = 0.1f;
-        const float OnPiece = 0.06f;                           // a blow this close to the metal counts
-        const float FeedbackTime = 0.7f;
-        const float ResultTime = 8f;
-        static readonly float[] Spots = { -0.32f, 0f, 0.32f };  // along the piece
+        [SerializeField] float tooColdScore = 0.7f, tooHotScore = 0.8f, damagedScore = 0.5f;   // outside the ideal range
+        [SerializeField] float slowBeat = 1.1f, fastBeat = 0.85f;         // times the metal's beat, cold to hot
+        [SerializeField] float slowShaping = 0.9f, fastShaping = 1.25f;   // hotter metal moves more
+        [SerializeField] float perfectTime = 0.13f, goodTime = 0.27f;
+        [SerializeField] float perfectAim = 0.05f, goodAim = 0.1f;
+        [SerializeField] float onPiece = 0.06f;                           // a blow this close to the metal counts
+        [SerializeField] float feedbackTime = 0.7f;
+        [SerializeField] float resultTime = 8f;
+        [SerializeField] float[] spots = { -0.32f, 0f, 0.32f };   // along the piece, as fractions of its length
 
-        public Bounds anvil;          // world space
+        [Tooltip("Place a BoxCollider (Is Trigger) over the top of the anvil.")]
+        [SerializeField] BoxCollider area;
+        [Tooltip("The patterns the A button goes through, in order.")]
+        public ForgePattern[] patterns = new ForgePattern[0];
         public ForgeFire fire;
         public Material markerMaterial;
+
 
         HitMarker marker;
         ForgeReadout readout;
@@ -34,8 +39,11 @@ namespace BlacksmithMap.Forge
         {
             if (markerMaterial) marker = new HitMarker(transform, markerMaterial);
             readout = new ForgeReadout(transform);
-            picker = new PatternPicker(markerMaterial);
+            picker = new PatternPicker(markerMaterial, patterns);
         }
+
+        // What the pattern panel talks to.
+        public Crafting.IPatternChooser Chooser => picker;
 
         void OnDestroy() => picker?.Dispose();
 
@@ -69,14 +77,17 @@ namespace BlacksmithMap.Forge
             ShowText(piece ? piece : other);
         }
 
-        bool IsOnAnvil(Bounds metal) =>
-            Mathf.Abs(metal.center.x - anvil.center.x) < anvil.extents.x + 0.05f &&
-            Mathf.Abs(metal.center.z - anvil.center.z) < anvil.extents.z + 0.05f &&
-            metal.min.y > anvil.max.y - 0.09f && metal.min.y < anvil.max.y + 0.1f;
+        bool IsOnAnvil(Bounds metal)
+        {
+            var top = area.bounds;
+            return Mathf.Abs(metal.center.x - top.center.x) < top.extents.x + 0.05f &&
+                   Mathf.Abs(metal.center.z - top.center.z) < top.extents.z + 0.05f &&
+                   metal.min.y > top.max.y - 0.09f && metal.min.y < top.max.y + 0.1f;
+        }
 
         bool WorthReading(Workpiece work)
         {
-            if (work.IsFinished) return work.Ingot.IsHeld || Time.time - work.FinishedAt < ResultTime;
+            if (work.IsFinished) return work.Ingot.IsHeld || Time.time - work.FinishedAt < resultTime;
             if (work.Celsius < 200f) return false;
             return work.Ingot.IsHeld || (fire && fire.Covers(work.Ingot.Bounds.center));
         }
@@ -87,14 +98,17 @@ namespace BlacksmithMap.Forge
         float HeatLevel => Mathf.InverseLerp(piece.Metal.idealFrom, piece.Metal.idealTo, piece.Celsius);
 
         // Seconds between blows: depends on the metal and gets faster with the heat.
-        float Period => piece.Metal.beat * Mathf.Lerp(SlowBeat, FastBeat, HeatLevel);
+        float Period => piece.Metal.beat * Mathf.Lerp(slowBeat, fastBeat, HeatLevel);
 
         // Seconds to the nearest beat.
         float TimingError => Mathf.Min(phase, 1f - phase) * Period;
 
         // Fast rhythms get proportionally tighter windows, so they are not easier.
-        float PerfectWindow => Mathf.Min(PerfectTime, Period * 0.15f);
-        float GoodWindow => Mathf.Min(GoodTime, Period * 0.3f);
+        // A better hammer widens every window (see ToolTier.power).
+        static float Slack => ToolProgress.PowerOf(ToolKind.Hammer);
+
+        float PerfectWindow => Mathf.Min(perfectTime, Period * 0.15f) * Slack;
+        float GoodWindow => Mathf.Min(goodTime, Period * 0.3f) * Slack;
 
         void ShowMarker()
         {
@@ -106,7 +120,7 @@ namespace BlacksmithMap.Forge
             }
 
             var bounds = piece.Ingot.Bounds;
-            var position = bounds.center + piece.Ingot.Spine * Spots[spot];
+            var position = bounds.center + piece.Ingot.Spine * spots[spot];
             position.y = bounds.max.y + 0.004f;
 
             var colour = Time.time < feedbackUntil ? feedbackColour
@@ -117,7 +131,7 @@ namespace BlacksmithMap.Forge
         void OnStrike(StrikeSurface surface, Strike strike)
         {
             if (!piece || strike.tool != ToolKind.Hammer || piece.IsShaped) return;
-            if (piece.Ingot.Bounds.SqrDistance(strike.point) > OnPiece * OnPiece) return;
+            if (piece.Ingot.Bounds.SqrDistance(strike.point) > onPiece * onPiece) return;
 
             var metal = piece.Metal;
             if (piece.Celsius < metal.WorkableFrom)
@@ -131,19 +145,21 @@ namespace BlacksmithMap.Forge
             {
                 Vector3 off = strike.point - marker.Position;
                 off.y = 0f;
-                aim = Grade(off.magnitude, PerfectAim, GoodAim);
+                aim = Grade(off.magnitude, perfectAim * Slack, goodAim * Slack);
             }
             float timing = Grade(TimingError, PerfectWindow, GoodWindow);
             float score = (aim + timing) * 0.5f;
 
             Judge(score);
-            if (piece.Celsius < metal.idealFrom) score *= TooColdScore;
-            else if (piece.Overheating) score *= DamagedScore;
-            else if (piece.Celsius > metal.idealTo) score *= TooHotScore;
+            // A better hammer also takes less off the score for working the metal at the wrong heat.
+            float relief = Mathf.Clamp01((Slack - 1f) * 0.5f);
+            if (piece.Celsius < metal.idealFrom) score *= Mathf.Lerp(tooColdScore, 1f, relief);
+            else if (piece.Overheating) score *= damagedScore;
+            else if (piece.Celsius > metal.idealTo) score *= Mathf.Lerp(tooHotScore, 1f, relief);
 
-            float shaping = Mathf.Lerp(SlowShaping, FastShaping, HeatLevel);
+            float shaping = Mathf.Lerp(slowShaping, fastShaping, HeatLevel);
             piece.Work(1f / piece.Style.Hits * Mathf.Lerp(0.7f, 1.2f, strike.power) * shaping, score);
-            spot = (spot + Random.Range(1, Spots.Length)) % Spots.Length;   // never the same twice
+            spot = (spot + Random.Range(1, spots.Length)) % spots.Length;   // never the same twice
         }
 
         static float Grade(float error, float perfect, float good) =>
@@ -160,7 +176,7 @@ namespace BlacksmithMap.Forge
         {
             feedback = text;
             feedbackColour = colour;
-            feedbackUntil = Time.time + FeedbackTime;
+            feedbackUntil = Time.time + feedbackTime;
         }
 
         // Green inside the ideal range, blue below it, orange above and red when it spoils.
@@ -187,9 +203,10 @@ namespace BlacksmithMap.Forge
             var metal = shown.Metal;
             if (shown.IsFinished)
             {
-                string made = shown.HasGrip ? "sword" : shown.Style.Kind;
+                string made = shown.HasGrip ? shown.Style.Weapon : shown.Style.Kind;
                 text = $"{shown.Rarity} {metal.name} {made}\n{shown.Style.Name} pattern";
                 if (shown.IsMasterwork) text = "Masterwork!\n" + text;
+                if (shown.Gem) text += $"\nSet with {shown.Gem.displayName}";
             }
             else
             {

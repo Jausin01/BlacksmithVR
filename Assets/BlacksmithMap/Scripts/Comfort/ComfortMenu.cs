@@ -1,82 +1,81 @@
 using System;
-using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
 namespace BlacksmithMap.Comfort
 {
     // The options panel. Each button cycles through the choices of one setting.
+    // The look comes from the ComfortMenu prefab; this class gives the buttons their meaning.
     public class ComfortMenu
     {
-        const float Width = 800f, RowHeight = 76f, Distance = 1.2f, Drop = 0.15f;
-
         readonly ComfortSettings settings;
         readonly Action changed;
+        readonly ComfortMenuView view;
         readonly GameObject root;
-        readonly List<Action> refreshers = new List<Action>();
-        int rows;
 
         public bool IsOpen => root.activeSelf;
 
-        public ComfortMenu(ComfortSettings settings, Action changed, Action reset)
+        public ComfortMenu(ComfortSettings settings, Action changed, Action reset, ComfortMenuView prefab)
         {
             this.settings = settings;
             this.changed = changed;
-            root = MenuWidgets.CreateCanvas("ComfortMenu", new Vector2(Width, 900f), new Color(0.1f, 0.07f, 0.05f, 0.94f));
-            MenuWidgets.CreateLabel(root.transform, "Comfort Options", new Vector2(0f, 395f),
-                new Vector2(Width, 60f), TextAlignmentOptions.Center);
+            view = UnityEngine.Object.Instantiate(prefab);
+            root = view.gameObject;
+            view.GetComponent<Canvas>().worldCamera = Camera.main;
 
-            AddRows();
-
-            MenuWidgets.CreateButton(root.transform, "Reset", new Vector2(-190f, -390f), new Vector2(340f, 66f),
-                () => reset());
-            MenuWidgets.CreateButton(root.transform, "Close", new Vector2(190f, -390f), new Vector2(340f, 66f),
-                () => root.SetActive(false));
+            foreach (var row in view.rows)
+            {
+                var option = row.option;
+                row.button.onClick.AddListener(() =>
+                {
+                    Cycle(option);
+                    Refresh();
+                    this.changed();
+                });
+            }
+            view.resetButton.onClick.AddListener(() => reset());
+            view.closeButton.onClick.AddListener(() => root.SetActive(false));
 
             Refresh();
             root.SetActive(false);
         }
 
-        void AddRows()
-        {
-            AddRow("Movement", () => settings.moveMode == MoveMode.Both ? "Stick + Teleport" : settings.moveMode.ToString(),
-                () => settings.moveMode = Next(settings.moveMode));
-            AddRow("Movement hand", () => settings.moveHand.ToString(),
-                () => settings.moveHand = Next(settings.moveHand));
-            AddRow("Walk direction", () => settings.direction == MoveDirection.Head ? "Where I look" : "Where I point",
-                () => settings.direction = Next(settings.direction));
-            AddRow("Walk speed", () => $"{settings.moveSpeed:0.0} m/s",
-                () => settings.moveSpeed = Next(settings.moveSpeed, 1.5f, 2.5f, 3.5f));
-            AddRow("Turning", () => settings.turnMode.ToString(),
-                () => settings.turnMode = Next(settings.turnMode));
-            AddRow("Snap angle", () => $"{settings.snapAngle:0}°",
-                () => settings.snapAngle = Next(settings.snapAngle, 30f, 45f, 90f));
-            AddRow("Smooth turn speed", () => $"{settings.turnSpeed:0}°/s",
-                () => settings.turnSpeed = Next(settings.turnSpeed, 60f, 90f, 120f));
-            AddRow("Vignette", () => settings.vignette.ToString(),
-                () => settings.vignette = Next(settings.vignette));
-            AddRow("Height", () => $"{settings.heightOffset * 100f:+0;-0;0} cm",
-                () => settings.heightOffset = Next(settings.heightOffset, 0f, 0.2f, 0.4f, -0.2f));
-        }
-
-        void AddRow(string title, Func<string> value, Action cycle)
-        {
-            float y = 310f - rows++ * RowHeight;
-            MenuWidgets.CreateLabel(root.transform, title, new Vector2(-180f, y), new Vector2(360f, 64f),
-                TextAlignmentOptions.MidlineLeft);
-
-            var text = MenuWidgets.CreateButton(root.transform, "", new Vector2(190f, y), new Vector2(340f, 64f), () =>
-            {
-                cycle();
-                Refresh();
-                changed();
-            });
-            refreshers.Add(() => text.text = value());
-        }
-
         public void Refresh()
         {
-            foreach (var refresh in refreshers) refresh();
+            foreach (var row in view.rows) row.value.text = Value(row.option);
+        }
+
+        string Value(ComfortOption option)
+        {
+            switch (option)
+            {
+                case ComfortOption.Movement:
+                    return settings.moveMode == MoveMode.Both ? "Stick + Teleport" : settings.moveMode.ToString();
+                case ComfortOption.MovementHand: return settings.moveHand.ToString();
+                case ComfortOption.WalkDirection:
+                    return settings.direction == MoveDirection.Head ? "Where I look" : "Where I point";
+                case ComfortOption.WalkSpeed: return $"{settings.moveSpeed:0.0} m/s";
+                case ComfortOption.Turning: return settings.turnMode.ToString();
+                case ComfortOption.SnapAngle: return $"{settings.snapAngle:0}°";
+                case ComfortOption.TurnSpeed: return $"{settings.turnSpeed:0}°/s";
+                case ComfortOption.Vignette: return settings.vignette.ToString();
+                default: return $"{settings.heightOffset * 100f:+0;-0;0} cm";
+            }
+        }
+
+        void Cycle(ComfortOption option)
+        {
+            switch (option)
+            {
+                case ComfortOption.Movement: settings.moveMode = Next(settings.moveMode); break;
+                case ComfortOption.MovementHand: settings.moveHand = Next(settings.moveHand); break;
+                case ComfortOption.WalkDirection: settings.direction = Next(settings.direction); break;
+                case ComfortOption.WalkSpeed: settings.moveSpeed = Next(settings.moveSpeed, 1.5f, 2.5f, 3.5f); break;
+                case ComfortOption.Turning: settings.turnMode = Next(settings.turnMode); break;
+                case ComfortOption.SnapAngle: settings.snapAngle = Next(settings.snapAngle, 30f, 45f, 90f); break;
+                case ComfortOption.TurnSpeed: settings.turnSpeed = Next(settings.turnSpeed, 60f, 90f, 120f); break;
+                case ComfortOption.Vignette: settings.vignette = Next(settings.vignette); break;
+                default: settings.heightOffset = Next(settings.heightOffset, 0f, 0.2f, 0.4f, -0.2f); break;
+            }
         }
 
         public void Toggle(Transform head)
@@ -92,7 +91,7 @@ namespace BlacksmithMap.Comfort
             if (forward == Vector3.zero) forward = Vector3.forward;
 
             root.transform.SetPositionAndRotation(
-                head.position + forward * Distance + Vector3.down * Drop, Quaternion.LookRotation(forward));
+                head.position + forward * view.distance + Vector3.down * view.drop, Quaternion.LookRotation(forward));
             root.SetActive(true);
         }
 
