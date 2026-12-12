@@ -1,9 +1,11 @@
+using BlacksmithMap.Guide;
 using System.Collections;
 using System.Collections.Generic;
 using BlacksmithMap.Comfort;
 using BlacksmithMap.Days;
 using BlacksmithMap.Player;
 using BlacksmithMap.Saving;
+using BlacksmithMap.Style;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 
@@ -53,6 +55,7 @@ namespace BlacksmithMap.Menu
             GoToViewpoint(head);
             view = Instantiate(viewPrefab);
             view.GetComponent<Canvas>().worldCamera = Camera.main;
+            UiSounds.Hook(view.gameObject);
             Place(head);
 
             view.newGameButton.onClick.AddListener(() => ShowSlots(Pick.NewGame));
@@ -147,6 +150,7 @@ namespace BlacksmithMap.Menu
             if (wakeInBed && bed && bed.WakePoint) PlayerTeleport.To(bed.WakePoint);
 
             IsOpen = false;
+            if (!wakeInBed) TutorialGuide.Begin();   // a new game starts with the tutorial
             foreach (var provider in paused)
                 if (provider) provider.enabled = true;
             paused.Clear();

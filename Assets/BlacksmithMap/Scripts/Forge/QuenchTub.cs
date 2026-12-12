@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using BlacksmithMap.Player;
 using UnityEngine;
 
@@ -49,6 +50,7 @@ namespace BlacksmithMap.Forge
                 heat.Chill(Time.deltaTime);
             }
 
+            if (hottest > 250f) TutorialSignals.Raise(TutorialEvent.Quenched);
             float strength = Mathf.InverseLerp(SilentAt, LoudestAt, hottest);
             Sound(hottest, strength);
             Steam(where, strength);

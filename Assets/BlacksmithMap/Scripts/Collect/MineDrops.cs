@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using BlacksmithMap.Days;
 using UnityEngine;
 
@@ -42,6 +43,7 @@ namespace BlacksmithMap.Collect
 
         void Break()
         {
+            TutorialSignals.Raise(TutorialEvent.OreMined);
             var filter = GetComponentInChildren<MeshFilter>();
             var bounds = filter.GetComponent<Renderer>().bounds;
 
@@ -52,10 +54,9 @@ namespace BlacksmithMap.Collect
                 if (filter.TryGetComponent<MeshCollider>(out var shape)) shape.sharedMesh = minedMesh;
             }
 
-            var camera = Camera.main;
-            var front = camera ? bounds.ClosestPoint(camera.transform.position) : bounds.center;
-            front.y = Mathf.Max(front.y, bounds.center.y);
-            if (catalog) catalog.Scatter(drop, front, Random.Range(2, 4));
+            float radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+            var centre = new Vector3(bounds.center.x, bounds.min.y + 0.3f, bounds.center.z);
+            if (catalog) catalog.Scatter(drop, centre, Random.Range(2, 4), transform, radius);
         }
     }
 }

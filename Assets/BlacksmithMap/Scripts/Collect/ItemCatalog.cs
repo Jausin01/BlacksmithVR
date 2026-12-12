@@ -9,6 +9,8 @@ namespace BlacksmithMap.Collect
 
         public Inventory inventory;
 
+        const float ClearOfPlayer = 0.7f;   // metres from the head, sideways, where drops may not land
+
         public Pickup Spawn(ItemDefinition item, Vector3 position, bool fromInventory)
         {
             if (!item || !item.prefab) return null;
@@ -26,23 +28,53 @@ namespace BlacksmithMap.Collect
             return view ? Instantiate(view.gameObject, parent) : null;
         }
 
-        // Pieces that break off a rock or a tree, pushed towards the player.
-        public void Scatter(ItemDefinition item, Vector3 from, int count)
+        // Drops pieces on the ground around a broken object, in a ring just outside it. The pieces stay away
+        // from the player, so they never appear on their hands or body, and they only settle where they are.
+        public void Scatter(ItemDefinition item, Vector3 centre, int count, Transform source = null, float radius = 0.3f)
         {
             var camera = Camera.main;
-            Vector3 towards = camera ? camera.transform.position - from : Vector3.forward;
-            towards.y = 0f;
-            towards.Normalize();
+            float offset = Random.Range(0f, 360f);
 
             for (int i = 0; i < count; i++)
             {
-                var pickup = Spawn(item, from + towards * 0.2f + Random.insideUnitSphere * 0.1f, false);
+                Vector3 spot = RingSpot(centre, radius, offset + i * 360f / count, camera, source);
+                var pickup = Spawn(item, GroundBelow(spot, source) + Vector3.up * 0.06f, false);
                 if (!pickup) return;
 
-                Vector3 push = towards * Random.Range(0.4f, 1f) + Random.insideUnitSphere * 0.5f;
-                push.y = Random.Range(0.8f, 1.6f);
-                pickup.Toss(push);
+                pickup.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                pickup.Toss(Vector3.zero);
             }
+        }
+
+        // A point on the ring that is not next to the player: other angles are tried if it is.
+        static Vector3 RingSpot(Vector3 centre, float radius, float angle, Camera camera, Transform source)
+        {
+            Vector3 spot = centre;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                float yaw = angle + (tries == 0 ? Random.Range(-25f, 25f) : Random.Range(0f, 360f));
+                spot = centre + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (radius + Random.Range(0.02f, 0.12f));
+                if (!camera) break;
+
+                Vector3 away = spot - camera.transform.position;
+                away.y = 0f;
+                if (away.sqrMagnitude > ClearOfPlayer * ClearOfPlayer) break;
+            }
+            return spot;
+        }
+
+        // The ground under a point, not counting the object that was broken, loose items and triggers.
+        static Vector3 GroundBelow(Vector3 point, Transform source)
+        {
+            var hits = Physics.RaycastAll(point + Vector3.up * 0.3f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (var hit in hits)
+            {
+                if (source && hit.collider.transform.IsChildOf(source)) continue;
+                if (hit.collider.GetComponentInParent<Player.Carryable>()) continue;
+                return hit.point;
+            }
+            return point;   // no ground found: stay where the object broke
         }
     }
 }

@@ -47,7 +47,7 @@ namespace BlacksmithMap.Days
         [Tooltip("Darkens every lit surface at night. Found in the scene when empty; none means the night stays as bright as the baked light.")]
         [SerializeField] NightDimmer dimmer;
         [Tooltip("How much light is left on the surfaces at the darkest night, from 0 to 1.")]
-        [SerializeField, Range(0f, 1f)] float darkestLight = 0.06f;
+        [SerializeField, Range(0f, 1f)] float darkestNightLight = 0.22f;
         [Tooltip("Sun height where the light is full, and where it is down to the night level.")]
         [SerializeField] float fullLightHeight = 10f, nightLightHeight = -12f;
 
@@ -148,7 +148,7 @@ namespace BlacksmithMap.Days
         void Dim(float sunHeight)
         {
             float day = Mathf.InverseLerp(nightLightHeight, fullLightHeight, sunHeight);
-            float light = Mathf.Lerp(darkestLight, 1f, day * day * (3f - 2f * day));
+            float light = Mathf.Lerp(darkestNightLight, 1f, day * day * (3f - 2f * day));
             if (dimmer) dimmer.SetLight(light);
 
             // The ambient light and the reflections of the sky fade with the day as well.

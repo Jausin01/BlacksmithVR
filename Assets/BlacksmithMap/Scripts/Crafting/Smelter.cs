@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using System.Collections.Generic;
 using BlacksmithMap.Collect;
 using BlacksmithMap.Forge;
@@ -116,6 +117,7 @@ namespace BlacksmithMap.Crafting
             bar.GetComponent<MetalHeat>().SetTemperature(outputCelsius);
             bar.Toss(Vector3.zero);
             if (done) AudioSource.PlayClipAtPoint(done, Output);
+            TutorialSignals.Raise(TutorialEvent.BarPoured);
         }
 
         void ShowText()

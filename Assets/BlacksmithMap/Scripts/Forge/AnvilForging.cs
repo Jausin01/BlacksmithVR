@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using BlacksmithMap.Impact;
 using BlacksmithMap.Progress;
 using UnityEngine;
@@ -159,6 +160,7 @@ namespace BlacksmithMap.Forge
 
             float shaping = Mathf.Lerp(slowShaping, fastShaping, HeatLevel);
             piece.Work(1f / piece.Style.Hits * Mathf.Lerp(0.7f, 1.2f, strike.power) * shaping, score);
+            TutorialSignals.Raise(TutorialEvent.Hammered);
             spot = (spot + Random.Range(1, spots.Length)) % spots.Length;   // never the same twice
         }
 

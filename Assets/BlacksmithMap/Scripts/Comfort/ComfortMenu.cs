@@ -20,6 +20,7 @@ namespace BlacksmithMap.Comfort
             this.changed = changed;
             view = UnityEngine.Object.Instantiate(prefab);
             root = view.gameObject;
+            BlacksmithMap.Style.UiSounds.Hook(root);
             view.GetComponent<Canvas>().worldCamera = Camera.main;
 
             foreach (var row in view.rows)

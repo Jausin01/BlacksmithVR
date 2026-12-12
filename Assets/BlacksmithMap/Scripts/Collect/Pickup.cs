@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using System.Collections;
 using BlacksmithMap.Player;
 using UnityEngine;
@@ -60,6 +61,7 @@ namespace BlacksmithMap.Collect
             box.enabled = false;
             body.isKinematic = true;
             inventory.Add(item);
+            TutorialSignals.Raise(TutorialEvent.Stored);
             if (storeSound) AudioSource.PlayClipAtPoint(storeSound, transform.position, 0.5f);
             StartCoroutine(Vanish());
         }

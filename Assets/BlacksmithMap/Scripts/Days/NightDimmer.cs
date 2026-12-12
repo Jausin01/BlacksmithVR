@@ -11,7 +11,11 @@ namespace BlacksmithMap.Days
     // A light that must stay useful at night (a lantern) multiplies its intensity by Compensation.
     public class NightDimmer : MonoBehaviour
     {
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        // The colour property of the lit shaders: the URP ones, and the one glTFast gives the imported map.
+        static readonly int[] ColourProperties =
+        {
+            Shader.PropertyToID("_BaseColor"), Shader.PropertyToID("baseColorFactor")
+        };
         static readonly string[] LitShaders =
         {
             "Universal Render Pipeline/Lit",
@@ -19,12 +23,24 @@ namespace BlacksmithMap.Days
             "Universal Render Pipeline/Baked Lit"
         };
 
+        // Highlights do not get darker with the colour, so a strong lantern would wash everything out to grey.
+        // At night the surfaces are made rough, which spreads the highlight out until it is hardly seen.
+        static readonly int Smoothness = Shader.PropertyToID("_Smoothness");        // URP: 0 is rough
+        static readonly int Roughness = Shader.PropertyToID("roughnessFactor");     // glTFast: 1 is rough
+
+        struct Original
+        {
+            public int property;
+            public Color colour;
+            public float smoothness, roughness;   // NaN where the material has no such property
+        }
+
         // 1 is full daylight, near 0 the darkest night.
         public static float Light { get; private set; } = 1f;
         // What a light multiplies its intensity by to look as bright as in daylight on the dimmed surfaces.
         public static float Compensation => 1f / Mathf.Max(0.02f, Light);
 
-        readonly Dictionary<Material, Color> originals = new Dictionary<Material, Color>();
+        readonly Dictionary<Material, Original> originals = new Dictionary<Material, Original>();
         float applied = -1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -48,10 +64,38 @@ namespace BlacksmithMap.Days
         {
             foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
             {
-                if (material.hideFlags != HideFlags.None || !material.HasProperty(BaseColor)) continue;
-                if (System.Array.IndexOf(LitShaders, material.shader.name) < 0) continue;
-                originals[material] = material.GetColor(BaseColor);
+                if (material.hideFlags != HideFlags.None || !IsLit(material.shader.name)) continue;
+
+                foreach (int property in ColourProperties)
+                {
+                    if (!material.HasProperty(property)) continue;
+                    originals[material] = new Original
+                    {
+                        property = property,
+                        colour = material.GetColor(property),
+                        smoothness = material.HasProperty(Smoothness) ? material.GetFloat(Smoothness) : float.NaN,
+                        roughness = material.HasProperty(Roughness) ? material.GetFloat(Roughness) : float.NaN
+                    };
+                    break;
+                }
             }
+            if (Application.isEditor) ReportSkipped();
+        }
+
+        static bool IsLit(string shader) =>
+            System.Array.IndexOf(LitShaders, shader) >= 0 ||
+            (shader.StartsWith("Shader Graphs/glTF") && !shader.ToLower().Contains("unlit"));
+
+        // Tells which shaders on screen were left alone, to find a surface that stays bright at night.
+        void ReportSkipped()
+        {
+            var left = new SortedSet<string>();
+            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsInactive.Include))
+                foreach (var material in renderer.sharedMaterials)
+                    if (material && !originals.ContainsKey(material)) left.Add(material.shader.name);
+
+            Debug.Log($"NightDimmer: {originals.Count} materials darkened at night. Shaders left alone: " +
+                      (left.Count > 0 ? string.Join(", ", left) : "none"));
         }
 
         void Apply(bool force)
@@ -62,9 +106,12 @@ namespace BlacksmithMap.Days
             foreach (var pair in originals)
             {
                 if (!pair.Key) continue;
-                var colour = pair.Value * Light;
-                colour.a = pair.Value.a;
-                pair.Key.SetColor(BaseColor, colour);
+                var colour = pair.Value.colour * Light;
+                colour.a = pair.Value.colour.a;
+                pair.Key.SetColor(pair.Value.property, colour);
+
+                if (!float.IsNaN(pair.Value.smoothness)) pair.Key.SetFloat(Smoothness, pair.Value.smoothness * Light);
+                if (!float.IsNaN(pair.Value.roughness)) pair.Key.SetFloat(Roughness, 1f - (1f - pair.Value.roughness) * Light);
             }
         }
 
@@ -75,7 +122,12 @@ namespace BlacksmithMap.Days
         void Restore()
         {
             foreach (var pair in originals)
-                if (pair.Key) pair.Key.SetColor(BaseColor, pair.Value);
+            {
+                if (!pair.Key) continue;
+                pair.Key.SetColor(pair.Value.property, pair.Value.colour);
+                if (!float.IsNaN(pair.Value.smoothness)) pair.Key.SetFloat(Smoothness, pair.Value.smoothness);
+                if (!float.IsNaN(pair.Value.roughness)) pair.Key.SetFloat(Roughness, pair.Value.roughness);
+            }
             originals.Clear();
             Light = 1f;
         }

@@ -1,3 +1,5 @@
+using BlacksmithMap.Guide;
+
 using BlacksmithMap.Collect;
 using UnityEngine;
 
@@ -44,6 +46,63 @@ namespace BlacksmithMap.Forge
         public bool HasGuard { get; set; }
         public bool HasGrip { get; set; }     // the last part: with it the sword is complete
 
+        // What the save needs to put a part back on a sword: loose parts by their style, forged guards by
+        // metal and pattern and the place they have on the sword.
+        [System.Serializable]
+        public class PartRecord
+        {
+            public bool forged;
+            public int kind;           // PartKind
+            public string style;       // a loose part's style, or the pattern of a forged guard
+            public string wood;        // what a grip was carved from
+            public string metal;       // the metal of a forged guard
+            public Vector3 position, scale = Vector3.one;
+            public Quaternion rotation = Quaternion.identity;
+        }
+
+        [System.Serializable]
+        public class State
+        {
+            public string pattern;     // empty while the bar is untouched
+            public float progress, scoreSum, damage, celsius;
+            public int hits, rarity;
+            public bool finished, masterwork, hasGuard, hasGrip;
+            public string gem;
+            public PartRecord guard, grip;
+        }
+
+        public PartRecord GuardRecord { get; set; }
+        public PartRecord GripRecord { get; set; }
+
+        public State Capture() => new State
+        {
+            pattern = progress > 0f ? Style.name : "",
+            progress = progress, scoreSum = scoreSum, damage = damage, hits = hits, celsius = Celsius,
+            rarity = (int)baseRarity, finished = IsFinished, masterwork = IsMasterwork,
+            hasGuard = HasGuard, hasGrip = HasGrip, gem = Gem ? Gem.name : "",
+            guard = GuardRecord, grip = GripRecord
+        };
+
+        // On a fresh bar of the right metal: shapes it as far as it was and gives it its result.
+        public void Restore(State state, ForgePattern pattern)
+        {
+            progress = state.progress;
+            scoreSum = state.scoreSum;
+            damage = state.damage;
+            hits = state.hits;
+            baseRarity = (Rarity)state.rarity;
+            IsMasterwork = state.masterwork;
+            IsFinished = state.finished;
+            FinishedAt = Time.time - 1000f;   // not a result that has just come out
+            heat.SetTemperature(state.celsius);
+
+            if (progress <= 0f || !pattern) return;
+            Style = pattern;
+            StartShape();
+            shape.Build(progress);
+            Refit();
+        }
+
         // Where a part goes on the tang (metres from its end), in world space.
         public void Socket(float fromTangEnd, out Vector3 position, out Quaternion rotation)
         {
@@ -84,10 +143,16 @@ namespace BlacksmithMap.Forge
             hits++;
 
             shape.Build(progress);
+            Refit();
+            GetComponent<Rigidbody>().WakeUp();   // so a resting piece settles on its new shape
+        }
+
+        // The collider follows the shape.
+        void Refit()
+        {
             var box = GetComponent<BoxCollider>();
             box.center = shape.Mesh.bounds.center;
             box.size = shape.Mesh.bounds.size;
-            GetComponent<Rigidbody>().WakeUp();   // so a resting piece settles on its new shape
         }
 
         void StartShape()
@@ -122,6 +187,7 @@ namespace BlacksmithMap.Forge
             baseRarity = (Rarity)rank;
             IsFinished = true;
             FinishedAt = Time.time;
+            if (!Style.IsGuard) TutorialSignals.Raise(TutorialEvent.BladeFinished);
         }
     }
 }

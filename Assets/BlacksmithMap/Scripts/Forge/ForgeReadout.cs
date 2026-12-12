@@ -1,3 +1,4 @@
+using BlacksmithMap.Style;
 using TMPro;
 using UnityEngine;
 
@@ -18,7 +19,11 @@ namespace BlacksmithMap.Forge
             label.rectTransform.sizeDelta = new Vector2(0.8f, 0.3f);
             label.alignment = TextAlignmentOptions.Bottom;
             label.fontSize = 0.32f;
-            label.color = Color.white;
+            var style = UiStyle.Current;
+            if (style.font) label.font = style.font;
+            label.color = style.floatingText;
+            label.outlineColor = style.floatingOutline;
+            label.outlineWidth = 0.18f;
             Hide();
         }
 

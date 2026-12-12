@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using System.Collections.Generic;
 using BlacksmithMap.Forge;
 using BlacksmithMap.Saving;
@@ -166,6 +167,7 @@ namespace BlacksmithMap.Orders
         {
             active = paper;
             paper.Accepted = true;
+            TutorialSignals.Raise(TutorialEvent.OrderTaken);
             if (paperSpot) paper.Rest(paperSpot.position, paperSpot.rotation);
             else paper.KeepHere();
             Say("Request accepted\nBring the sword to the box");

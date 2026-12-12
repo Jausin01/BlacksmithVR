@@ -1,5 +1,7 @@
+using BlacksmithMap.Guide;
 using BlacksmithMap.Impact;
 using BlacksmithMap.Player;
+using BlacksmithMap.Style;
 using TMPro;
 using UnityEngine;
 
@@ -97,8 +99,14 @@ namespace BlacksmithMap.Progress
             if (!shop) shop = GetComponentInParent<ToolShop>();
             if (!offered || !shop) return;
 
-            if (shop.TryBuy(offered)) return;   // the shop refreshes every display
+            if (shop.TryBuy(offered))   // the shop refreshes every display
+            {
+                UiSounds.Purchase();
+                TutorialSignals.Raise(TutorialEvent.ToolBought);
+                return;
+            }
 
+            UiSounds.Wrong();
             label.text = "<color=#E0A080>Not enough coins</color>";
             noticeUntil = Time.time + noticeSeconds;
         }

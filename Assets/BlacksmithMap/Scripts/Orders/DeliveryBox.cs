@@ -1,5 +1,7 @@
+using BlacksmithMap.Guide;
 using System.Collections.Generic;
 using BlacksmithMap.Forge;
+using BlacksmithMap.Style;
 using UnityEngine;
 
 namespace BlacksmithMap.Orders
@@ -17,6 +19,7 @@ namespace BlacksmithMap.Orders
         [SerializeField, Min(0.5f)] float messageSeconds = 3f;
 
         readonly List<Ingot> candidates = new List<Ingot>();
+        readonly HashSet<Ingot> refused = new HashSet<Ingot>();   // swords that already made the wrong sound
         ForgeReadout readout;
         string message;
         float messageUntil;
@@ -28,6 +31,7 @@ namespace BlacksmithMap.Orders
         void Update()
         {
             Collect();
+            refused.RemoveWhere(sword => !sword || !candidates.Contains(sword));
             string waiting = null;
 
             foreach (var ingot in candidates)
@@ -36,6 +40,7 @@ namespace BlacksmithMap.Orders
                 if (board.TryDeliver(sword, out int reward))
                 {
                     if (paidSound) AudioSource.PlayClipAtPoint(paidSound, ingot.transform.position);
+                    TutorialSignals.Raise(TutorialEvent.Delivered);
                     message = $"Delivered!  +{reward} coins tomorrow";
                     messageUntil = Time.time + messageSeconds;
                     Destroy(ingot.gameObject);
@@ -43,6 +48,7 @@ namespace BlacksmithMap.Orders
                 }
                 else
                 {
+                    if (refused.Add(ingot)) UiSounds.Wrong();   // once per sword, not every frame
                     waiting = board.HasActive
                         ? $"This does not fit your request\n{sword.Rarity} {sword.Metal.name} {sword.Style.Name}"
                         : "Take a request from the board first";

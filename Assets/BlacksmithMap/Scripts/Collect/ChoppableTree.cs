@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using BlacksmithMap.Days;
 using BlacksmithMap.Impact;
 using BlacksmithMap.Progress;
@@ -52,7 +53,8 @@ namespace BlacksmithMap.Collect
                 left = Instantiate(stump, transform.position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
                 left.SetActive(true);
             }
-            if (catalog) catalog.Scatter(wood, strike.point + strike.normal * 0.2f, logs);
+            if (catalog) catalog.Scatter(wood, transform.position + Vector3.up * 0.3f, logs, transform, 0.5f);
+            TutorialSignals.Raise(TutorialEvent.TreeFelled);
             gameObject.SetActive(false);
         }
     }

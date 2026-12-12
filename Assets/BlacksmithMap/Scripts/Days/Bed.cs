@@ -1,3 +1,4 @@
+using BlacksmithMap.Guide;
 using System.Collections;
 using BlacksmithMap.Forge;
 using BlacksmithMap.Orders;
@@ -87,6 +88,7 @@ namespace BlacksmithMap.Days
 
             int paid = wallet ? wallet.Pending : 0;
             DayCycle.StartNewDay();   // trees and rocks come back, the pay arrives
+            TutorialSignals.Raise(TutorialEvent.Slept);
             PlayerTeleport.To(wakePoint);
             bool saved = SaveSystem.Save();
 

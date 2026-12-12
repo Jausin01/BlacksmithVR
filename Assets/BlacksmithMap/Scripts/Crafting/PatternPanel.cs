@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BlacksmithMap.Style;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,9 +19,9 @@ namespace BlacksmithMap.Crafting
         [Tooltip("How far it sits behind the piece, away from the player, so hands stay clear of it.")]
         [SerializeField] float behind = 0.2f;
 
-        static readonly Color Normal = new Color(0.45f, 0.28f, 0.14f);
-        static readonly Color Chosen = new Color(0.85f, 0.6f, 0.2f);
-        static readonly Color TabOff = new Color(0.22f, 0.15f, 0.09f);
+        static Color Normal => UiStyle.Current.button;
+        static Color Chosen => UiStyle.Current.chosen;
+        static Color TabOff => UiStyle.Current.tabOff;
 
         static int openPanels;
 
@@ -51,6 +52,7 @@ namespace BlacksmithMap.Crafting
             view = Instantiate(viewPrefab);
             view.GetComponent<Canvas>().worldCamera = Camera.main;
             view.heading.text = heading;
+            UiSounds.Hook(view.gameObject);
 
             for (int i = 0; i < view.items.Length; i++)
             {
@@ -183,6 +185,7 @@ namespace BlacksmithMap.Crafting
             var colors = button.colors;
             colors.normalColor = color;
             colors.selectedColor = color;
+            colors.highlightedColor = Color.Lerp(color, UiStyle.Current.hover, 0.6f);
             button.colors = colors;
         }
 
