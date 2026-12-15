@@ -71,6 +71,7 @@ namespace BlacksmithMap.Comfort
         {
             applier.Apply(settings);
             height.Offset = settings.heightOffset;
+            AudioListener.volume = settings.volume;   // everything: music, effects and menu sounds
         }
 
         void Commit()

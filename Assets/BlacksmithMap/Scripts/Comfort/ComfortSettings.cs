@@ -24,6 +24,7 @@ namespace BlacksmithMap.Comfort
         public float turnSpeed = 90f;         // degrees per second
         public VignetteLevel vignette = VignetteLevel.Light;
         public float heightOffset;            // metres, helps seated players
+        public float volume = 1f;             // master volume, 0 to 1
 
         public static bool HasSaved => PlayerPrefs.HasKey(Key);
 

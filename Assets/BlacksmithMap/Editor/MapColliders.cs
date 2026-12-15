@@ -30,7 +30,7 @@ namespace BlacksmithMap.Editor
                 AddTeleportArea(target);
         }
 
-        static void AddTeleportArea(GameObject target)
+        public static void AddTeleportArea(GameObject target)
         {
             var area = target.AddComponent<TeleportationArea>();
             int teleportMask = InteractionLayerMask.GetMask("Teleport");

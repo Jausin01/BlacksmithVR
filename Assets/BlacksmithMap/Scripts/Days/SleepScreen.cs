@@ -15,6 +15,7 @@ namespace BlacksmithMap.Days
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         MaterialPropertyBlock block;
+        SavingIcon saving;
         Transform home;
         float alpha;
 
@@ -27,6 +28,7 @@ namespace BlacksmithMap.Days
             transform.localRotation = Quaternion.identity;
             gameObject.SetActive(true);
             message.gameObject.SetActive(false);
+            HideSaving();
             Apply(0f);
         }
 
@@ -54,6 +56,18 @@ namespace BlacksmithMap.Days
         }
 
         public void HideMessage() => message.gameObject.SetActive(false);
+
+        // The "Saving..." mark, a different picture each time.
+        public void ShowSaving()
+        {
+            if (!saving) saving = SavingIcon.Create(transform, fade, message);
+            saving.Show();
+        }
+
+        public void HideSaving()
+        {
+            if (saving) saving.Hide();
+        }
 
         void Apply(float value)
         {

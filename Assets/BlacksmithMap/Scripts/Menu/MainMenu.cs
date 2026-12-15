@@ -62,6 +62,8 @@ namespace BlacksmithMap.Menu
             view.loadButton.onClick.AddListener(() => ShowSlots(Pick.Load));
             view.settingsButton.onClick.AddListener(OpenSettings);
             view.backButton.onClick.AddListener(ShowHome);
+            if (view.creditsButton) view.creditsButton.onClick.AddListener(ShowCredits);
+            if (view.creditsBackButton) view.creditsBackButton.onClick.AddListener(ShowHome);
             for (int i = 0; i < view.slotButtons.Length; i++)
             {
                 int slot = i;
@@ -89,7 +91,31 @@ namespace BlacksmithMap.Menu
             confirmSlot = -1;
             view.homePanel.SetActive(true);
             view.slotsPanel.SetActive(false);
+            if (view.creditsPanel) view.creditsPanel.SetActive(false);
             view.loadButton.interactable = AnySave();
+        }
+
+        void ShowCredits()
+        {
+            view.homePanel.SetActive(false);
+            view.slotsPanel.SetActive(false);
+            view.creditsPanel.SetActive(true);
+            if (view.creditsText) view.creditsText.text = CreditsText();
+        }
+
+        // The credits file as it is shown: the licence codes stay in the file, and links lose their https://.
+        string CreditsText()
+        {
+            if (!view.credits) return "";
+
+            var lines = new List<string>();
+            foreach (var line in view.credits.text.Split('\n'))
+            {
+                var text = line.TrimEnd('\r');
+                if (text.StartsWith("License code")) continue;
+                lines.Add(text.Replace("https://", ""));
+            }
+            return string.Join("\n", lines).Trim();
         }
 
         void ShowSlots(Pick mode)

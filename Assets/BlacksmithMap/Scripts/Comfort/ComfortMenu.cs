@@ -1,4 +1,5 @@
 using System;
+using BlacksmithMap.Guide;
 using UnityEngine;
 
 namespace BlacksmithMap.Comfort
@@ -59,6 +60,8 @@ namespace BlacksmithMap.Comfort
                 case ComfortOption.SnapAngle: return $"{settings.snapAngle:0}°";
                 case ComfortOption.TurnSpeed: return $"{settings.turnSpeed:0}°/s";
                 case ComfortOption.Vignette: return settings.vignette.ToString();
+                case ComfortOption.Volume: return $"{settings.volume * 100f:0}%";
+                case ComfortOption.Tutorial: return TutorialGuide.IsRunning ? "Skip it" : "Not running";
                 default: return $"{settings.heightOffset * 100f:+0;-0;0} cm";
             }
         }
@@ -75,6 +78,8 @@ namespace BlacksmithMap.Comfort
                 case ComfortOption.SnapAngle: settings.snapAngle = Next(settings.snapAngle, 30f, 45f, 90f); break;
                 case ComfortOption.TurnSpeed: settings.turnSpeed = Next(settings.turnSpeed, 60f, 90f, 120f); break;
                 case ComfortOption.Vignette: settings.vignette = Next(settings.vignette); break;
+                case ComfortOption.Volume: settings.volume = Next(settings.volume, 1f, 0.75f, 0.5f, 0.25f, 0f); break;
+                case ComfortOption.Tutorial: TutorialGuide.Skip(); break;
                 default: settings.heightOffset = Next(settings.heightOffset, 0f, 0.2f, 0.4f, -0.2f); break;
             }
         }
@@ -93,6 +98,7 @@ namespace BlacksmithMap.Comfort
 
             root.transform.SetPositionAndRotation(
                 head.position + forward * view.distance + Vector3.down * view.drop, Quaternion.LookRotation(forward));
+            Refresh();   // the tutorial may have ended since the last time
             root.SetActive(true);
         }
 

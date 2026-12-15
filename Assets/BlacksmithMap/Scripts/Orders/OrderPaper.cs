@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using BlacksmithMap.Days;
 using BlacksmithMap.Player;
 using TMPro;
 using UnityEngine;
@@ -37,8 +39,18 @@ namespace BlacksmithMap.Orders
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
+        // A colour painted on a part by day. The paper is painted with a property block, which the night does not
+        // reach, so the night is applied here: day colour times the light of the moment.
+        struct Painted
+        {
+            public Renderer renderer;
+            public Color day;
+        }
+
         OrderBoard board;
         MaterialPropertyBlock block;
+        readonly List<Painted> painted = new List<Painted>();
+        float shownLight = -1f;
 
         public OrderDefinition Order { get; private set; }
         public Vector3 SlotPosition { get; private set; }
@@ -60,6 +72,7 @@ namespace BlacksmithMap.Orders
             Tint(sheet, 1f + Random.Range(-tintVariation, tintVariation), null);
             int level = Mathf.Clamp((int)request.minRarity, 0, sealColors.Length - 1);
             foreach (var part in seal) Tint(part, 1f, sealColors[level]);
+            Paint();
 
             Rest(position, rotation * Quaternion.Euler(0f, 0f, Random.Range(-tiltDegrees, tiltDegrees)));
         }
@@ -97,6 +110,7 @@ namespace BlacksmithMap.Orders
 
         void Update()
         {
+            if (!Mathf.Approximately(shownLight, NightDimmer.Light)) Paint();
             if (pin) pin.SetActive(!IsHeld && !Accepted);
             if (IsHeld && Rejected) LetGo();
         }
@@ -125,13 +139,30 @@ namespace BlacksmithMap.Orders
             Drop();
         }
 
+        // Chooses the colour of a part by day. The material is not read as it is now: at night it is darkened,
+        // and the paper would keep that dark colour for good.
         void Tint(Renderer part, float brightness, Color? colour)
         {
             if (!part) return;
-            part.GetPropertyBlock(block);
-            Color start = colour ?? part.sharedMaterial.GetColor(BaseColor);
-            block.SetColor(BaseColor, new Color(start.r * brightness, start.g * brightness, start.b * brightness, 1f));
-            part.SetPropertyBlock(block);
+            Color start = colour ?? NightDimmer.DayColour(part.sharedMaterial);
+            painted.Add(new Painted
+            {
+                renderer = part,
+                day = new Color(start.r * brightness, start.g * brightness, start.b * brightness, 1f)
+            });
+        }
+
+        // Puts the colours on the parts, as dark as the night is.
+        void Paint()
+        {
+            shownLight = NightDimmer.Light;
+            foreach (var part in painted)
+            {
+                if (!part.renderer) continue;
+                part.renderer.GetPropertyBlock(block);
+                block.SetColor(BaseColor, new Color(part.day.r * shownLight, part.day.g * shownLight, part.day.b * shownLight, 1f));
+                part.renderer.SetPropertyBlock(block);
+            }
         }
     }
 }

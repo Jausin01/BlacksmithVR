@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BlacksmithMap.Collect;
+using BlacksmithMap.Crafting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,15 +27,43 @@ namespace BlacksmithMap.Editor
                 if (Fix(tree.gameObject, done)) fixedTrees++;
 
             // Trees that are only scenery: any model with Tree in the name, outside the choppable ones.
+            int restored = 0;
             foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
             {
                 if (!filter.sharedMesh || !filter.sharedMesh.name.Contains("Tree")) continue;
                 if (filter.GetComponentInParent<ChoppableTree>()) continue;
+
+                // A trunk or a log is not a tree: the carving stump is one, and a log has to rest on it.
+                if (filter.sharedMesh.name.Contains("Trunk") || filter.GetComponentInParent<GripCarving>())
+                {
+                    if (Restore(filter.gameObject)) restored++;
+                    continue;
+                }
                 if (Fix(filter.gameObject, done)) fixedTrees++;
             }
 
-            if (fixedTrees > 0) EditorSceneManager.MarkAllScenesDirty();
-            Debug.Log($"Tree colliders: {fixedTrees} trees now have a trunk capsule. Save the scene.");
+            if (fixedTrees > 0 || restored > 0) EditorSceneManager.MarkAllScenesDirty();
+            Debug.Log($"Tree colliders: {fixedTrees} trees now have a trunk capsule, {restored} trunk(s) got their own collider back. Save the scene.");
+        }
+
+        // Undoes an earlier run on something that is not a tree: the capsule goes, the old colliders come back.
+        static bool Restore(GameObject root)
+        {
+            var capsule = root.GetComponent<CapsuleCollider>();
+            if (!capsule) return false;
+
+            bool hadOthers = false;
+            foreach (var other in root.GetComponentsInChildren<Collider>(true))
+            {
+                if (other == capsule) continue;
+                Undo.RecordObject(other, "Restore collider");
+                other.enabled = true;
+                hadOthers = true;
+            }
+            if (!hadOthers) return false;   // the capsule was there before: not ours
+
+            Undo.DestroyObjectImmediate(capsule);
+            return true;
         }
 
         static bool Fix(GameObject root, HashSet<GameObject> done)

@@ -42,12 +42,22 @@ namespace BlacksmithMap.Days
 
         readonly Dictionary<Material, Original> originals = new Dictionary<Material, Original>();
         float applied = -1f;
+        static NightDimmer instance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Light = 1f;
+        static void ResetStatics() { Light = 1f; instance = null; }
+
+        // The colour a material has by day. Something that paints with a property block, which this class cannot
+        // reach, starts from this and multiplies it by Light itself.
+        public static Color DayColour(Material material)
+        {
+            if (instance && instance.originals.TryGetValue(material, out var original)) return original.colour;
+            return material.GetColor(ColourProperties[0]);
+        }
 
         void Awake()
         {
+            instance = this;
             Collect();
             Apply(true);
         }
@@ -115,7 +125,11 @@ namespace BlacksmithMap.Days
             }
         }
 
-        void OnDestroy() => Restore();
+        void OnDestroy()
+        {
+            if (instance == this) instance = null;
+            Restore();
+        }
         void OnApplicationQuit() => Restore();
 
         // The materials are the project's own assets: leave them as they were found.

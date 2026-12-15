@@ -13,8 +13,11 @@ namespace BlacksmithMap.Orders
     // A better sword than asked for pays a bonus. Pay arrives the next day.
     public class OrderBoard : MonoBehaviour, ISaveable
     {
-        [Tooltip("Every request that can appear.")]
+        [Tooltip("The hand made requests. With Generate on they only supply the metals, patterns and customers.")]
         [SerializeField] OrderDefinition[] pool = new OrderDefinition[0];
+        [Tooltip("Make new requests by chance, within what the tools of the player allow, instead of drawing from the pool.")]
+        [SerializeField] bool generate = true;
+        [SerializeField] OrderGenerationRules rules = new OrderGenerationRules();
         [SerializeField] OrderPaper paperPrefab;
         [Tooltip("Where the papers hang, in the order they fill up.")]
         [SerializeField] Transform[] slots = new Transform[0];
@@ -34,6 +37,7 @@ namespace BlacksmithMap.Orders
         [SerializeField] float masterworkBonus = 0.25f;
 
         OrderPaper[] papers;
+        OrderGenerator generator;
         OrderPaper active;
         Transform paperSpot;
         ForgeReadout readout;
@@ -53,7 +57,11 @@ namespace BlacksmithMap.Orders
 
         public string SaveKey => "orders";
 
-        void Awake() => readout = new ForgeReadout(transform);
+        void Awake()
+        {
+            readout = new ForgeReadout(transform);
+            generator = new OrderGenerator(pool, rules);
+        }
         void OnEnable() => SaveSystem.Register(this);
         void OnDisable() => SaveSystem.Unregister(this);
 
@@ -93,7 +101,7 @@ namespace BlacksmithMap.Orders
         {
             foreach (var order in pool)
                 if (order && order.Id == id) return order;
-            return null;
+            return generator.Rebuild(id);   // a generated request is saved as text
         }
 
         void Start()
@@ -160,6 +168,7 @@ namespace BlacksmithMap.Orders
             Destroy(active.gameObject);
             active = null;
             if (slot >= 0) Pin(slot, order);
+            if ((order.hideFlags & HideFlags.DontSave) != 0) Destroy(order);   // a generated request has no asset
             return true;
         }
 
@@ -195,9 +204,15 @@ namespace BlacksmithMap.Orders
             papers[slot] = paper;
         }
 
-        // A random order that is not already open, or none when the pool is used up.
+        // A new order that is not already open: made up, or drawn from the pool when nothing can be made up.
         OrderDefinition Draw(OrderDefinition skip)
         {
+            if (generate && generator.CanGenerate)
+            {
+                var made = generator.Make(order => Alike(order, skip));
+                if (made) return made;
+            }
+
             var options = new List<OrderDefinition>();
             foreach (var order in pool)
             {
@@ -206,6 +221,17 @@ namespace BlacksmithMap.Orders
             }
             return options.Count > 0 ? options[Random.Range(0, options.Count)] : null;
         }
+
+        // The same thing as one that is open or was just delivered: same metal and pattern.
+        bool Alike(OrderDefinition order, OrderDefinition justDelivered)
+        {
+            if (justDelivered && Same(order, justDelivered)) return true;
+            foreach (var paper in papers)
+                if (paper && Same(order, paper.Order)) return true;
+            return false;
+        }
+
+        static bool Same(OrderDefinition a, OrderDefinition b) => a.metal == b.metal && a.pattern == b.pattern;
 
         bool IsOpen(OrderDefinition order)
         {

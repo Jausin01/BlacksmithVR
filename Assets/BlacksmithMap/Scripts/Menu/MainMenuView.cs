@@ -19,6 +19,13 @@ namespace BlacksmithMap.Menu
         public TMP_Text[] slotLabels = new TMP_Text[0];
         public Button backButton;
 
+        [Header("Credits")]
+        public Button creditsButton, creditsBackButton;
+        public GameObject creditsPanel;
+        public TMP_Text creditsText;
+        [Tooltip("The text shown on the credits screen.")]
+        public TextAsset credits;
+
         [Header("Placement (metres)")]
         public float distance = 1.2f;   // in front of the head
         public float drop = 0.15f;      // below the head

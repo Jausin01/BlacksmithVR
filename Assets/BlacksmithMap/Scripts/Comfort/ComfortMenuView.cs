@@ -8,7 +8,7 @@ namespace BlacksmithMap.Comfort
     // Which setting a row of the menu changes.
     public enum ComfortOption
     {
-        Movement, MovementHand, WalkDirection, WalkSpeed, Turning, SnapAngle, TurnSpeed, Vignette, Height
+        Movement, MovementHand, WalkDirection, WalkSpeed, Turning, SnapAngle, TurnSpeed, Vignette, Height, Volume, Tutorial
     }
 
     // The look of the options panel. It is a prefab (Prefabs/UI/ComfortMenu): move, add or restyle

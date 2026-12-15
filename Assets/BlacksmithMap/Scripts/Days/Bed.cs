@@ -23,6 +23,8 @@ namespace BlacksmithMap.Days
         [Header("Timing (seconds)")]
         [SerializeField, Min(0.1f)] float fadeSeconds = 1f;
         [SerializeField, Min(0.5f)] float messageSeconds = 3.5f;
+        [Tooltip("How long of the message time the saving mark is shown before the game says it is saved.")]
+        [SerializeField, Min(0.2f)] float savingSeconds = 1.6f;
         [Tooltip("How long the rooster crows before the screen comes back.")]
         [SerializeField, Min(0f)] float roosterSeconds = 1.2f;
 
@@ -92,8 +94,18 @@ namespace BlacksmithMap.Days
             PlayerTeleport.To(wakePoint);
             bool saved = SaveSystem.Save();
 
-            screen.ShowMessage(Wording(paid) + (saved ? "\n<size=60%>Game saved</size>" : ""));
-            yield return new WaitForSeconds(messageSeconds);
+            string text = Wording(paid);
+            screen.ShowMessage(text);
+            if (saved)
+            {
+                screen.ShowSaving();
+                float marked = Mathf.Min(savingSeconds, messageSeconds);
+                yield return new WaitForSeconds(marked);
+                screen.HideSaving();
+                screen.ShowMessage(text + "\n<size=60%>Game saved</size>");
+                yield return new WaitForSeconds(messageSeconds - marked);
+            }
+            else yield return new WaitForSeconds(messageSeconds);
 
             screen.HideMessage();
             if (rooster) AudioSource.PlayClipAtPoint(rooster, Camera.main.transform.position);

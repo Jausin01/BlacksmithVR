@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using BlacksmithMap.Player;
 using BlacksmithMap.Style;
 using TMPro;
 using UnityEngine;
@@ -9,7 +8,7 @@ namespace BlacksmithMap.Guide
 {
     // The tutorial of a new game: one step at a time in a panel that floats in front of the player and
     // follows the head slowly. A step is done when the player does what it says. A step whose action was
-    // already done is passed at once. Holding both grips for two seconds skips the whole tutorial.
+    // already done is passed at once. The Config menu has a button that skips the whole tutorial.
     public class TutorialGuide : MonoBehaviour
     {
         struct Step
@@ -24,7 +23,7 @@ namespace BlacksmithMap.Guide
 
         static readonly Step[] Steps =
         {
-            new Step("Welcome to the forge!\nFollow these steps to make your first sword.", 7f),
+            new Step("Welcome to the forge!\nFollow these steps to make your first sword. You can skip them any time in the Config menu.", 7f),
             new Step("Take the <b>pickaxe</b> from your belt and break an ore rock in the cave.", TutorialEvent.OreMined),
             new Step("Pick up the ore and let go of it: it goes into your <b>bag</b>.", TutorialEvent.Stored),
             new Step("Take the <b>axe</b> from your belt and chop down a tree for logs.", TutorialEvent.TreeFelled),
@@ -42,7 +41,6 @@ namespace BlacksmithMap.Guide
         };
 
         const float Distance = 1.1f, Drop = 0.3f;
-        const float SkipHold = 2f;
         const float Follow = 1.5f;   // how quickly the panel catches up with where you look
 
         static TutorialGuide instance;
@@ -50,11 +48,21 @@ namespace BlacksmithMap.Guide
         readonly HashSet<TutorialEvent> seen = new HashSet<TutorialEvent>();
         TMP_Text title, body;
         int index = -1;
-        float stepStart, skipHeld, yaw, height;
+        float stepStart, yaw, height;
         bool placed;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Clear() => instance = null;
+
+        public static bool IsRunning => instance != null;
+
+        // Ends the tutorial. The Config menu calls it.
+        public static void Skip()
+        {
+            if (!instance) return;
+            Destroy(instance.gameObject);
+            instance = null;
+        }
 
         public static void Begin()
         {
@@ -78,23 +86,11 @@ namespace BlacksmithMap.Guide
         {
             if (index < 0) return;
 
-            // Both grips held: skip.
-            skipHeld = BothGripping() ? skipHeld + Time.unscaledDeltaTime : 0f;
-            if (skipHeld >= SkipHold) { Destroy(gameObject); return; }
-
             var step = Steps[index];
             bool done = step.until.HasValue ? seen.Contains(step.until.Value) : Time.time >= stepStart + step.seconds;
             if (done) Next(step.until.HasValue && Time.time > stepStart + 0.5f);   // a sound only for what was just done
 
             Place();
-        }
-
-        static bool BothGripping()
-        {
-            if (PlayerHand.All.Count < 2) return false;
-            foreach (var hand in PlayerHand.All)
-                if (!hand.Gripping) return false;
-            return true;
         }
 
         void Next(bool sound)
@@ -135,7 +131,7 @@ namespace BlacksmithMap.Guide
             title = Label("Title", new Vector2(0f, 0.8f), new Vector2(1f, 1f), 30, TextAlignmentOptions.Left, style, 0.8f);
             body = Label("Body", new Vector2(0f, 0.2f), new Vector2(1f, 0.8f), 38, TextAlignmentOptions.TopLeft, style, 1f);
             var hint = Label("Hint", new Vector2(0f, 0f), new Vector2(1f, 0.2f), 26, TextAlignmentOptions.BottomRight, style, 0.6f);
-            hint.text = "Hold both grips to skip";
+            hint.text = "Skip: menu button > Tutorial";
         }
 
         static void Stretch(RectTransform rect)
