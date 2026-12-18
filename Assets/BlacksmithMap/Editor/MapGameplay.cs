@@ -35,7 +35,6 @@ namespace BlacksmithMap.Editor
         {
             var root = new GameObject("GemRoomGate");
             root.transform.SetParent(parent);
-            root.AddComponent<RankGate>();
 
             CreateWall("Blocker", gate, root.transform);
             return root.transform;
